@@ -29,7 +29,7 @@ class FTRUMManager {
   /// [enableNativeUserView] Whether to perform Native View automatic tracking, pure Flutter applications recommend turning off
   /// [enableNativeSwiftUIUserView] iOS only. Enable native SwiftUI automatic View tracking. Requires [enableNativeUserView].
   /// [enableNativeUserViewInFragment] Whether to automatically track Native Fragment type page data, default is false. Android only
-  /// [enableNativeUserResource] Whether to perform Native Resource automatic tracking, pure Flutter applications recommend turning off
+  /// [enableNativeUserResource] Whether to perform Native Resource automatic tracking, including supported native WebSocket opening handshakes. Pure Flutter applications recommend turning off; this does not instrument Dart WebSocket traffic.
   /// [enableNativeAppUIBlock] Whether to perform Native Freeze automatic tracking
   /// [uiBlockDurationMS] Whether to set time range for Freeze uiBlockDurationMS
   /// [enableLongTask] Whether to detect Flutter main-isolate long tasks.

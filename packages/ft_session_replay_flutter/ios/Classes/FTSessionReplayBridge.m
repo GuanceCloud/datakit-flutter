@@ -2,96 +2,59 @@
 #import <Flutter/Flutter.h>
 #import <CommonCrypto/CommonDigest.h>
 #import <UIKit/UIKit.h>
-#import <FTMobileSDK/FTConstants.h>
-#import <FTMobileSDK/FTInnerLog.h>
-#import <FTMobileSDK/FTMessageReceiver.h>
-#import <FTMobileSDK/FTModuleManager.h>
+#import <GuanceSDK/FTConstants.h>
+#import <GuanceSDK/FTInnerLog.h>
+#import <GuanceSDK/FTMessageReceiver.h>
+#import <GuanceSDK/FTModuleManager.h>
 
-#if __has_include(<FTMobileSDK/FTRumSessionReplay.h>) && __has_include(<FTMobileSDK/FTSessionReplayConfig.h>)
-#import <FTMobileSDK/FTRumSessionReplay.h>
-#import <FTMobileSDK/FTSessionReplayConfig.h>
+#if __has_include(<GuanceSDK/FTRumSessionReplay.h>) && __has_include(<GuanceSDK/FTSessionReplayConfig.h>)
+#import <GuanceSDK/FTRumSessionReplay.h>
+#import <GuanceSDK/FTSessionReplayConfig.h>
 #define FT_FLUTTER_SR_NATIVE_SWIFTUI_AVAILABLE 1
 #else
 #define FT_FLUTTER_SR_NATIVE_SWIFTUI_AVAILABLE 0
 #endif
 
-#if __has_include(<FTMobileSDK/FTRemoteConfigManager.h>) && __has_include(<FTMobileSDK/FTRemoteConfigModel.h>)
-#import <FTMobileSDK/FTRemoteConfigManager.h>
-#import <FTMobileSDK/FTRemoteConfigModel.h>
-#define FT_FLUTTER_SR_REMOTE_CONFIG_AVAILABLE 1
-#elif __has_include(<FTMobileSDK/FTSDKCore/RemoteConfig/FTRemoteConfigManager.h>) && __has_include(<FTMobileSDK/FTSDKCore/RemoteConfig/FTRemoteConfigModel.h>)
-#import <FTMobileSDK/FTSDKCore/RemoteConfig/FTRemoteConfigManager.h>
-#import <FTMobileSDK/FTSDKCore/RemoteConfig/FTRemoteConfigModel.h>
+#if __has_include(<GuanceSDK/FTRemoteConfigManager.h>) && __has_include(<GuanceSDK/FTRemoteConfigModel.h>)
+#import <GuanceSDK/FTRemoteConfigManager.h>
+#import <GuanceSDK/FTRemoteConfigModel.h>
 #define FT_FLUTTER_SR_REMOTE_CONFIG_AVAILABLE 1
 #else
 #define FT_FLUTTER_SR_REMOTE_CONFIG_AVAILABLE 0
 #endif
 
-#if __has_include(<FTMobileSDK/FTCoreDirectory.h>) && \
-    __has_include(<FTMobileSDK/FTDirectory.h>) && \
-    __has_include(<FTMobileSDK/FTFeature.h>) && \
-    __has_include(<FTMobileSDK/FTFeatureDataStore.h>) && \
-    __has_include(<FTMobileSDK/FTFeatureDirectories.h>) && \
-    __has_include(<FTMobileSDK/FTFeatureScope.h>) && \
-    __has_include(<FTMobileSDK/FTFeatureStorage.h>) && \
-    __has_include(<FTMobileSDK/FTFeatureUpload.h>) && \
-    __has_include(<FTMobileSDK/FTFileWriter.h>) && \
-    __has_include(<FTMobileSDK/FTPerformancePreset.h>) && \
-    __has_include(<FTMobileSDK/FTPerformancePresetOverride.h>) && \
-    __has_include(<FTMobileSDK/FTPresetProperty.h>) && \
-    __has_include(<FTMobileSDK/FTResourcesFeature.h>) && \
-    __has_include(<FTMobileSDK/FTResourcesWriter.h>) && \
-    __has_include(<FTMobileSDK/FTSRRecord.h>) && \
-    __has_include(<FTMobileSDK/FTTLV.h>)
-#import <FTMobileSDK/FTCoreDirectory.h>
-#import <FTMobileSDK/FTDirectory.h>
-#import <FTMobileSDK/FTFeature.h>
-#import <FTMobileSDK/FTFeatureDataStore.h>
-#import <FTMobileSDK/FTFeatureDirectories.h>
-#import <FTMobileSDK/FTFeatureScope.h>
-#import <FTMobileSDK/FTFeatureStorage.h>
-#import <FTMobileSDK/FTFeatureUpload.h>
-#import <FTMobileSDK/FTFileWriter.h>
-#import <FTMobileSDK/FTPerformancePreset.h>
-#import <FTMobileSDK/FTPerformancePresetOverride.h>
-#import <FTMobileSDK/FTPresetProperty.h>
-#import <FTMobileSDK/FTResourcesFeature.h>
-#import <FTMobileSDK/FTResourcesWriter.h>
-#import <FTMobileSDK/FTSRRecord.h>
-#import <FTMobileSDK/FTTLV.h>
-#define FT_FLUTTER_SR_WRITER_AVAILABLE 1
-#elif __has_include(<FTMobileSDK/FTSessionReplay/Storage/FTCoreDirectory.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Storage/FTDirectory.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/FTFeature.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/DataStore/FTFeatureDataStore.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Storage/FTFeatureDirectories.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Storage/FTFeatureScope.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Storage/FTFeatureStorage.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Upload/FTFeatureUpload.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Storage/Writer/FTFileWriter.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/FTPerformancePreset.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/FTPerformancePresetOverride.h>) && \
-      __has_include(<FTMobileSDK/FTSDKCore/BaseUtils/Base/FTPresetProperty.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/FTResourcesFeature.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Storage/Writer/FTResourcesWriter.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/Recorder/SRWireframe/FTSRRecord.h>) && \
-      __has_include(<FTMobileSDK/FTSessionReplay/TLV/FTTLV.h>)
-#import <FTMobileSDK/FTSessionReplay/Storage/FTCoreDirectory.h>
-#import <FTMobileSDK/FTSessionReplay/Storage/FTDirectory.h>
-#import <FTMobileSDK/FTSessionReplay/FTFeature.h>
-#import <FTMobileSDK/FTSessionReplay/DataStore/FTFeatureDataStore.h>
-#import <FTMobileSDK/FTSessionReplay/Storage/FTFeatureDirectories.h>
-#import <FTMobileSDK/FTSessionReplay/Storage/FTFeatureScope.h>
-#import <FTMobileSDK/FTSessionReplay/Storage/FTFeatureStorage.h>
-#import <FTMobileSDK/FTSessionReplay/Upload/FTFeatureUpload.h>
-#import <FTMobileSDK/FTSessionReplay/Storage/Writer/FTFileWriter.h>
-#import <FTMobileSDK/FTSessionReplay/FTPerformancePreset.h>
-#import <FTMobileSDK/FTSessionReplay/FTPerformancePresetOverride.h>
-#import <FTMobileSDK/FTSDKCore/BaseUtils/Base/FTPresetProperty.h>
-#import <FTMobileSDK/FTSessionReplay/FTResourcesFeature.h>
-#import <FTMobileSDK/FTSessionReplay/Storage/Writer/FTResourcesWriter.h>
-#import <FTMobileSDK/FTSessionReplay/Recorder/SRWireframe/FTSRRecord.h>
-#import <FTMobileSDK/FTSessionReplay/TLV/FTTLV.h>
+#if __has_include(<GuanceSDK/FTCoreDirectory.h>) && \
+    __has_include(<GuanceSDK/FTDirectory.h>) && \
+    __has_include(<GuanceSDK/FTFeature.h>) && \
+    __has_include(<GuanceSDK/FTFeatureDataStore.h>) && \
+    __has_include(<GuanceSDK/FTFeatureDirectories.h>) && \
+    __has_include(<GuanceSDK/FTFeatureScope.h>) && \
+    __has_include(<GuanceSDK/FTFeatureStorage.h>) && \
+    __has_include(<GuanceSDK/FTFeatureUpload.h>) && \
+    __has_include(<GuanceSDK/FTFileWriter.h>) && \
+    __has_include(<GuanceSDK/FTPerformancePreset.h>) && \
+    __has_include(<GuanceSDK/FTPerformancePresetOverride.h>) && \
+    __has_include(<GuanceSDK/FTPresetProperty.h>) && \
+    __has_include(<GuanceSDK/FTResourcesFeature.h>) && \
+    __has_include(<GuanceSDK/FTResourcesWriter.h>) && \
+    __has_include(<GuanceSDK/FTSRRecord.h>) && \
+    __has_include(<GuanceSDK/FTTLV.h>)
+#import <GuanceSDK/FTCoreDirectory.h>
+#import <GuanceSDK/FTDirectory.h>
+#import <GuanceSDK/FTFeature.h>
+#import <GuanceSDK/FTFeatureDataStore.h>
+#import <GuanceSDK/FTFeatureDirectories.h>
+#import <GuanceSDK/FTFeatureScope.h>
+#import <GuanceSDK/FTFeatureStorage.h>
+#import <GuanceSDK/FTFeatureUpload.h>
+#import <GuanceSDK/FTFileWriter.h>
+#import <GuanceSDK/FTPerformancePreset.h>
+#import <GuanceSDK/FTPerformancePresetOverride.h>
+#import <GuanceSDK/FTPresetProperty.h>
+#import <GuanceSDK/FTResourcesFeature.h>
+#import <GuanceSDK/FTResourcesWriter.h>
+#import <GuanceSDK/FTSRRecord.h>
+#import <GuanceSDK/FTTLV.h>
 #define FT_FLUTTER_SR_WRITER_AVAILABLE 1
 #else
 #define FT_FLUTTER_SR_WRITER_AVAILABLE 0
@@ -261,7 +224,7 @@
     [[FTRumSessionReplay sharedInstance] startWithSessionReplayConfig:config];
     self.nativeSwiftUISessionReplayStarted = YES;
 #else
-    FTInnerLogWarning(@"[Flutter Session Replay] Native SwiftUI Session Replay is unavailable. Please upgrade FTMobileSDK/FTSessionReplay.");
+    FTInnerLogWarning(@"[Flutter Session Replay] Native SwiftUI Session Replay is unavailable. Please upgrade GuanceSDK/SessionReplay.");
 #endif
 }
 

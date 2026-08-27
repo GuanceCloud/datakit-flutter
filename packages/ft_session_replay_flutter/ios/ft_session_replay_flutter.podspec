@@ -14,13 +14,13 @@ Flutter Session Replay plugin for Guance mobile SDK.
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'FTMobileSDK', '1.6.5'
-  s.dependency 'FTMobileSDK/FTSessionReplay', '1.6.5'
+  s.dependency 'GuanceSDK', '1.6.7'
+  s.dependency 'GuanceSDK/SessionReplay', '1.6.7'
   s.ios.deployment_target = '12.0'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_ROOT}/FTMobileSDK" "${PODS_ROOT}/Headers/Public/FTMobileSDK"'
+    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_ROOT}/GuanceSDK" "${PODS_ROOT}/Headers/Public/GuanceSDK"'
   }
   s.swift_version = '5.0'
 end

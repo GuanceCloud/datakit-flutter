@@ -9,6 +9,10 @@ Main package: [ft_mobile_agent_flutter](https://pub.dev/packages/ft_mobile_agent
 Use this package together with `ft_mobile_agent_flutter`. Initialize the base SDK
 and RUM before enabling Session Replay.
 
-Android depends on native `ft-session-replay:0.1.6-alpha02` and `ft-sdk:1.7.3`
+Android depends on native `ft-session-replay:0.1.8` and `ft-sdk:1.7.5`
 or newer compatible versions because Flutter capture uses the native external
 recorder bridge.
+
+Values selected with `FTSessionReplayConfig.enableLinkRUMKeys` are attached to
+replay records and native replay resource existence checks/uploads. They may be
+used for backend routing, so do not select secrets or other sensitive values.

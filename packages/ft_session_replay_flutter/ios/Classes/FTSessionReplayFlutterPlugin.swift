@@ -1,6 +1,6 @@
 import Flutter
 import UIKit
-import FTMobileSDK
+import GuanceSDK
 
 public class FTSessionReplayFlutterPlugin: NSObject, FlutterPlugin {
     private var channel: FlutterMethodChannel?

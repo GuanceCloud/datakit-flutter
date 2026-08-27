@@ -15,7 +15,7 @@ Plugin based on Guance Cloud iOS Android calls
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'FTMobileSDK'
+  s.dependency 'GuanceSDK'
 
   s.ios.deployment_target = '12.0'
 

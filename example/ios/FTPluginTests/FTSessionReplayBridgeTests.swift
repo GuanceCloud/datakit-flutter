@@ -7,7 +7,7 @@
 
 import XCTest
 @testable import ft_session_replay_flutter
-@testable import FTMobileSDK
+@testable import GuanceSDK
 
 final class FTSessionReplayBridgeTests: XCTestCase {
     override func tearDownWithError() throws {

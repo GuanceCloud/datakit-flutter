@@ -9,7 +9,7 @@ import XCTest
 import Flutter
 @testable import ft_mobile_agent_flutter
 @testable import FTTest
-@testable import FTMobileSDK
+@testable import GuanceSDK
 
 
 final class FTPluginTest: XCTestCase {
@@ -147,7 +147,7 @@ final class FTPluginTest: XCTestCase {
         }
     }
     func sdkInit(){
-        let config = FTMobileConfig(datakitUrl: FTTestUtils.fakeUrl)
+        let config = FTSDKConfig(datakitUrl: FTTestUtils.fakeUrl)
         FTMobileAgent.start(withConfigOptions: config)
     }
 

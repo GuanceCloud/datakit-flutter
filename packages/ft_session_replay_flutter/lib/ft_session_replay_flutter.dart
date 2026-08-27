@@ -33,7 +33,9 @@ class FTSessionReplayConfig {
   final FTTextAndInputPrivacyLevel textAndInputPrivacy;
   final FTImagePrivacyLevel imagePrivacy;
 
-  /// Additional RUM keys attached to replay records.
+  /// Additional RUM keys attached to replay records and native replay resource
+  /// existence checks/uploads. Values can therefore affect backend resource
+  /// routing and must not contain secrets.
   final List<String>? enableLinkRUMKeys;
 
   /// iOS only. Enable native SwiftUI recording in Session Replay.

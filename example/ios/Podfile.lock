@@ -2,61 +2,63 @@ PODS:
   - Flutter (1.0.0)
   - ft_mobile_agent_flutter (0.0.2):
     - Flutter
-    - FTMobileSDK (= 1.6.5)
+    - GuanceSDK (= 1.6.7)
   - ft_session_replay_flutter (0.1.0):
     - Flutter
-    - FTMobileSDK (= 1.6.5)
-    - FTMobileSDK/FTSessionReplay (= 1.6.5)
-  - FTMobileSDK (1.6.5):
-    - FTMobileSDK/FTMobileAgent (= 1.6.5)
-  - FTMobileSDK/Extension (1.6.5):
-    - FTMobileSDK/FTSDKCore/FTRUM
-    - FTMobileSDK/FTSDKCore/Logger
-    - FTMobileSDK/FTSDKCore/URLSessionAutoInstrumentation
-  - FTMobileSDK/FTMobileAgent (1.6.5):
-    - FTMobileSDK/FTSDKCore
-  - FTMobileSDK/FTSDKCore (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/DataManager (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/FTRUM (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/FTWKWebView (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/Logger (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/Protocol (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/RemoteConfig (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/URLSessionAutoInstrumentation (= 1.6.5)
-  - FTMobileSDK/FTSDKCore/BaseUtils (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Base (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/BaseUtils/Swizzle (= 1.6.5)
-    - FTMobileSDK/FTSDKCore/BaseUtils/Thread (= 1.6.5)
-  - FTMobileSDK/FTSDKCore/BaseUtils/Base (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Thread
-  - FTMobileSDK/FTSDKCore/BaseUtils/Swizzle (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Base
-  - FTMobileSDK/FTSDKCore/BaseUtils/Thread (1.6.5)
-  - FTMobileSDK/FTSDKCore/DataManager (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Base
-    - FTMobileSDK/FTSDKCore/BaseUtils/Thread
-    - FTMobileSDK/FTSDKCore/Protocol
-  - FTMobileSDK/FTSDKCore/FTRUM (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Base
-    - FTMobileSDK/FTSDKCore/Protocol
-  - FTMobileSDK/FTSDKCore/FTWKWebView (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Swizzle
-    - FTMobileSDK/FTSDKCore/Protocol
-  - FTMobileSDK/FTSDKCore/Logger (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Base
-    - FTMobileSDK/FTSDKCore/Protocol
-  - FTMobileSDK/FTSDKCore/Protocol (1.6.5)
-  - FTMobileSDK/FTSDKCore/RemoteConfig (1.6.5):
-    - FTMobileSDK/FTSDKCore/DataManager
-  - FTMobileSDK/FTSDKCore/URLSessionAutoInstrumentation (1.6.5):
-    - FTMobileSDK/FTSDKCore/BaseUtils/Swizzle
-    - FTMobileSDK/FTSDKCore/Protocol
-  - FTMobileSDK/FTSessionReplay (1.6.5):
-    - FTMobileSDK/FTSDKCore
+    - GuanceSDK (= 1.6.7)
+    - GuanceSDK/SessionReplay (= 1.6.7)
   - FTTest (0.0.1):
     - Flutter
-    - FTMobileSDK
+    - GuanceSDK
+  - GuanceSDK (1.6.7):
+    - GuanceSDK/Agent (= 1.6.7)
+  - GuanceSDK/Agent (1.6.7):
+    - GuanceSDK/Core
+  - GuanceSDK/Core (1.6.7):
+    - GuanceSDK/Core/BaseUtils (= 1.6.7)
+    - GuanceSDK/Core/DataManager (= 1.6.7)
+    - GuanceSDK/Core/FTRUM (= 1.6.7)
+    - GuanceSDK/Core/FTWKWebView (= 1.6.7)
+    - GuanceSDK/Core/Logger (= 1.6.7)
+    - GuanceSDK/Core/Protocol (= 1.6.7)
+    - GuanceSDK/Core/RemoteConfig (= 1.6.7)
+    - GuanceSDK/Core/URLSessionAutoInstrumentation (= 1.6.7)
+  - GuanceSDK/Core/BaseUtils (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Base (= 1.6.7)
+    - GuanceSDK/Core/BaseUtils/Swizzle (= 1.6.7)
+    - GuanceSDK/Core/BaseUtils/Thread (= 1.6.7)
+  - GuanceSDK/Core/BaseUtils/Base (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Thread
+  - GuanceSDK/Core/BaseUtils/Swizzle (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Base
+  - GuanceSDK/Core/BaseUtils/Thread (1.6.7)
+  - GuanceSDK/Core/DataManager (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Base
+    - GuanceSDK/Core/BaseUtils/Thread
+    - GuanceSDK/Core/Protocol
+  - GuanceSDK/Core/FTRUM (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Base
+    - GuanceSDK/Core/Protocol
+  - GuanceSDK/Core/FTWKWebView (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Swizzle
+    - GuanceSDK/Core/Protocol
+  - GuanceSDK/Core/Logger (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Base
+    - GuanceSDK/Core/Protocol
+  - GuanceSDK/Core/Protocol (1.6.7)
+  - GuanceSDK/Core/RemoteConfig (1.6.7):
+    - GuanceSDK/Core/DataManager
+  - GuanceSDK/Core/URLSessionAutoInstrumentation (1.6.7):
+    - GuanceSDK/Core/BaseUtils/Swizzle
+    - GuanceSDK/Core/Protocol
+  - GuanceSDK/Extension (1.6.7):
+    - GuanceSDK/WidgetExtension
+  - GuanceSDK/SessionReplay (1.6.7):
+    - GuanceSDK/Core
+  - GuanceSDK/WidgetExtension (1.6.7):
+    - GuanceSDK/Core/FTRUM
+    - GuanceSDK/Core/Logger
+    - GuanceSDK/Core/URLSessionAutoInstrumentation
   - image_picker_ios (0.0.1):
     - Flutter
   - permission_handler_apple (9.3.0):
@@ -69,15 +71,15 @@ DEPENDENCIES:
   - Flutter (from `Flutter`)
   - ft_mobile_agent_flutter (from `.symlinks/plugins/ft_mobile_agent_flutter/ios`)
   - ft_session_replay_flutter (from `.symlinks/plugins/ft_session_replay_flutter/ios`)
-  - FTMobileSDK/Extension
   - FTTest (from `FTTest`)
+  - GuanceSDK/Extension
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
   - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
 
 SPEC REPOS:
   trunk:
-    - FTMobileSDK
+    - GuanceSDK
 
 EXTERNAL SOURCES:
   Flutter:
@@ -96,15 +98,15 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
 
 SPEC CHECKSUMS:
-  Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
-  ft_mobile_agent_flutter: bf0a14c3c03c63d2d3eb74f8f2979b5757cce277
-  ft_session_replay_flutter: 58c3897448401d21e006888bdc710bb4d6eeeb0f
-  FTMobileSDK: 21891e8d0d5c3aa49c8a3363c934a87a479a3106
-  FTTest: d8dfaa200c889aa028866f1e7595ebc39e8e505f
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  ft_mobile_agent_flutter: 2ccad40a9907cfe2bf67fe747bafbb5799792901
+  ft_session_replay_flutter: f79be2d250afe0e52b51e7bf890000f93c5f6322
+  FTTest: 20d1c177af180a064eafb1b6f1dc5fbd055a4342
+  GuanceSDK: c2e8f6edbc1de23815461038913cb2fcdf3d4e18
   image_picker_ios: 7fe1ff8e34c1790d6fff70a32484959f563a928a
   permission_handler_apple: 4ed2196e43d0651e8ff7ca3483a069d469701f2d
   webview_flutter_wkwebview: 1821ceac936eba6f7984d89a9f3bcb4dea99ebb2
 
-PODFILE CHECKSUM: d3bb1419c73e5cc84ce3f45a7ea4be424d455823
+PODFILE CHECKSUM: 8c3ca35d714ca1835d9ede0d4c395962aea4d24a
 
 COCOAPODS: 1.16.2

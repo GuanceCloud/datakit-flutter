@@ -577,8 +577,7 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 }
 
                 if (allowWebViewHost != null) {
-                    val arr: Array<String?> = allowWebViewHost.toTypedArray()
-                    rumConfig.setAllowWebViewHost(arr)
+                    FTSdk.get()?.baseConfig?.setAllowWebViewHost(allowWebViewHost.toTypedArray())
                 }
 
                 if (enableResourceHostIP != null) {

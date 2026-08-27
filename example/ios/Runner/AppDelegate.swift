@@ -1,6 +1,6 @@
 import UIKit
 import Flutter
-//import FTMobileSDK
+//import GuanceSDK
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -11,7 +11,7 @@ import Flutter
     GeneratedPluginRegistrant.register(with: self)
       
       // Native hybrid initialization
-//      var config:FTMobileConfig = FTMobileConfig.init(datakitUrl: "http://datakit.url")
+//      var config:FTSDKConfig = FTSDKConfig.init(datakitUrl: "http://datakit.url")
 //      config.enableSDKDebugLog = true
 //      FTMobileAgent.start(withConfigOptions: config)
 //      let rum = FTRumConfig(appid:"ios_app_id")

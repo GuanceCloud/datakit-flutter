@@ -3,6 +3,7 @@ package com.ft.sdk.flutter
 import com.ft.sdk.FTLoggerConfig
 import com.ft.sdk.FTRUMConfig
 import com.ft.sdk.FTSDKConfig
+import com.ft.sdk.FTSdk
 import com.ft.sdk.FTTraceConfig
 import com.ft.sdk.SyncPageSize
 import com.ft.sdk.garble.bean.Status
@@ -103,6 +104,7 @@ class FTConfigCheck {
      * @param sdkConfig RUM configuration object
      */
     fun validateRUMConfig(args: Map<String, Any?>?, sdkConfig: FTRUMConfig): Boolean {
+        val allowWebViewHost = FTSdk.get()?.baseConfig?.allowWebViewHost
         val configMap = mapOf(
             FTMobileAgentFlutter.KEY_RUM_APP_ID to sdkConfig.rumAppId,
             FTMobileAgentFlutter.KEY_SAMPLE_RATE to sdkConfig.samplingRate,
@@ -122,7 +124,7 @@ class FTConfigCheck {
             FTMobileAgentFlutter.KEY_RUM_CACHE_LIMIT_COUNT to sdkConfig.rumCacheLimitCount,
             FTMobileAgentFlutter.KEY_RUM_CACHE_DISCARD to sdkConfig.rumCacheDiscardStrategy.ordinal,
             FTMobileAgentFlutter.KEY_ENABLE_TRACE_WEBVIEW to sdkConfig.isEnableTraceWebView,
-            FTMobileAgentFlutter.KEY_ALLOW_WEBVIEW_HOST to sdkConfig.allowWebViewHost
+            FTMobileAgentFlutter.KEY_ALLOW_WEBVIEW_HOST to allowWebViewHost
         )
 
         if (args != null) {
@@ -152,9 +154,9 @@ class FTConfigCheck {
                         if (value is List<*>) {
                             val list = value as List<String>
                             val match =
-                                Arrays.equals(list.toTypedArray(), sdkConfig.allowWebViewHost)
+                                Arrays.equals(list.toTypedArray(), allowWebViewHost)
                             if (!match) {
-                                logNotMatch(key, value, sdkConfig.allowWebViewHost)
+                                logNotMatch(key, value, allowWebViewHost)
                                 return false
                             }
                         }

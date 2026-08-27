@@ -3,6 +3,12 @@
 > * [Android](https://github.com/GuanceCloud/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/GuanceCloud/datakit-ios/blob/develop/CHANGELOG.md)
 
+## Unreleased
+* Compatible with Android ft-sdk 1.7.5, ft-native 1.1.3, and iOS GuanceSDK 1.6.7.
+* Native Resource tracking now includes supported native WebSocket opening handshakes when `enableNativeUserResource` is enabled; Dart WebSocket traffic is not instrumented.
+* Android `allowWebViewHost` now maps to the shared native SDK configuration while the Flutter API remains unchanged.
+
+---
 ## 0.5.7
 * Compatible with Android ft-sdk 1.7.3, ft-native 1.1.3, iOS FTMobileSDK 1.6.5.
 * Added support for Flutter Session Replay through `ft_session_replay_flutter`.

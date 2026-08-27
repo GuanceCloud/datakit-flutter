@@ -4,7 +4,7 @@
 //
 //  Created by hulilei on 2025/6/17.
 //
-import FTMobileSDK
+import GuanceSDK
 import Foundation
 import os.log
 
@@ -69,7 +69,7 @@ extension ConfigValidator{
         return false
     }
 }
-extension FTMobileConfig:ConfigValidator {
+extension FTSDKConfig:ConfigValidator {
     
     @objc var debug: Bool {
         return enableSDKDebugLog
@@ -131,8 +131,14 @@ extension FTMobileConfig:ConfigValidator {
     }
 }
 extension FTLoggerConfig:ConfigValidator{
-    @objc var sampleRate: Double {
-        return Double(samplerate) / 100
+    var specialKey: [String] {
+        return [Constants.Log.sampleRate]
+    }
+    func validatorSpecialKey(_ key: String, _ value: Any, _ context: Dictionary<String, Any>) -> Bool {
+        guard key == Constants.Log.sampleRate, let expected = value as? Double else {
+            return false
+        }
+        return Double(sampleRate) / 100 == expected
     }
     @objc var logCacheDiscard:Int{
         return Int(discardType.rawValue)
@@ -142,9 +148,6 @@ extension FTLoggerConfig:ConfigValidator{
     }
 }
 extension FTRumConfig:ConfigValidator{
-    @objc var sampleRate: Double {
-        return Double(samplerate) / 100
-    }
     @objc var enableUserResource:Bool{
         return enableTraceUserResource
     }
@@ -179,15 +182,24 @@ extension FTRumConfig:ConfigValidator{
         return enableTrackAppANR
     }
     var specialKey: [String]{
-        return [Constants.RUM.sessionOnErrorSampleRate,
+        return [Constants.RUM.sampleRate,
+                Constants.RUM.sessionOnErrorSampleRate,
                 Constants.RUM.enableUserViewInFragment]
     }
     func validatorSpecialKey(_ key: String, _ value: Any, _ context: Dictionary<String, Any>) -> Bool {
         switch key{
+        case Constants.RUM.sampleRate:
+            guard let expected = value as? Double else {
+                return false
+            }
+            return Double(sampleRate) / 100 == expected
         case Constants.RUM.enableUserViewInFragment:
             return true
         case Constants.RUM.sessionOnErrorSampleRate:
-            return Double(sessionOnErrorSampleRate) / 100 == value as! Double
+            guard let expected = value as? Double else {
+                return false
+            }
+            return Double(sessionOnErrorSampleRate) / 100 == expected
         default:
             return false
         }
@@ -195,8 +207,14 @@ extension FTRumConfig:ConfigValidator{
     }
 }
 extension FTTraceConfig:ConfigValidator{
-    @objc var sampleRate: Double {
-        return Double(samplerate) / 100
+    var specialKey: [String] {
+        return [Constants.Trace.sampleRate]
+    }
+    func validatorSpecialKey(_ key: String, _ value: Any, _ context: Dictionary<String, Any>) -> Bool {
+        guard key == Constants.Trace.sampleRate, let expected = value as? Double else {
+            return false
+        }
+        return Double(sampleRate) / 100 == expected
     }
     @objc var traceType:Int {
         return Int(networkTraceType.rawValue)
@@ -335,7 +353,7 @@ extension NSNumber {
         return NSNumber(booleanLiteral:validateAll(context, rules: rules, type: "Trace",config: config))
     }
     @objc static func validateBase(_ param:[String: Any]) -> NSNumber{
-        let config = param["config"] as! FTMobileConfig
+        let config = param["config"] as! FTSDKConfig
         let context = param["context"] as! [String:Any]
         let rules:[String : Any.Type] = [
             Constants.Base.datakitUrl:String.self,

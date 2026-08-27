@@ -1,4 +1,9 @@
 # ft_session_replay_flutter
+## Unreleased
+* Compatible with Android ft-session-replay 0.1.8, ft-sdk 1.7.5, ft-native 1.1.3, and iOS GuanceSDK/SessionReplay 1.6.7.
+* `enableLinkRUMKeys` values now participate in native replay resource existence checks, uploads, and backend routing.
+
+---
 ## 0.1.1-pre.1
 * Fixed iOS Session Replay segment and image-resource writes with FTMobileSDK 1.6.5, preventing sessions from showing a replay marker without playable data.
 ---

@@ -1,6 +1,6 @@
 import Flutter
 import UIKit
-import FTMobileSDK
+import GuanceSDK
 
 public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
@@ -66,11 +66,11 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let datakitUrl = context["datakitUrl"] as? String
             let datawayUrl = context["datawayUrl"] as? String
             let cliToken = context["cliToken"] as? String
-            let config: FTMobileConfig
+            let config: FTSDKConfig
             if let datakitUrl = datakitUrl {
-                config = FTMobileConfig(datakitUrl: datakitUrl)
+                config = FTSDKConfig(datakitUrl: datakitUrl)
             } else if let datawayUrl = datawayUrl, let cliToken = cliToken{
-                config = FTMobileConfig(datawayUrl: datawayUrl, clientToken: cliToken)
+                config = FTSDKConfig(datawayUrl: datawayUrl, clientToken: cliToken)
             }else {
                 result(nil)
                 return
@@ -244,7 +244,7 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             }
 
             if let sampleRate = context["sampleRate"] as? NSNumber {
-                logConfig.samplerate = Int32(sampleRate.doubleValue * 100)
+                logConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
             }
             if let logTypeArr = context["logType"] as? [Any] {
                 logConfig.logLevelFilter = logTypeArr
@@ -289,7 +289,7 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_TRACE_CONFIG:
             let traceConfig = FTTraceConfig()
             if let sampleRate = context["sampleRate"] as? NSNumber {
-                traceConfig.samplerate = Int32(sampleRate.doubleValue * 100)
+                traceConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
             }
             if let enableLinkRUMData = context["enableLinkRUMData"] as? Bool {
                 traceConfig.enableLinkRumData = enableLinkRUMData
@@ -322,7 +322,7 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             if let rumAppId = context["rumAppId"] as? String {
                 let rumConfig = FTRumConfig(appid: rumAppId)
                 if let sampleRate = context["sampleRate"] as? NSNumber {
-                    rumConfig.samplerate = Int32(sampleRate.doubleValue * 100)
+                    rumConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
                 }
                 if let sessionOnErrorSampleRate = context["sessionOnErrorSampleRate"] as? NSNumber {
                     rumConfig.sessionOnErrorSampleRate = Int32(sessionOnErrorSampleRate.doubleValue * 100)
