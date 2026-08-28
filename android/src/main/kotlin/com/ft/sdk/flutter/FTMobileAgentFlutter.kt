@@ -694,6 +694,15 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 val responseHeader: Map<String, Any?>? =
                     call.argument<Map<String, Any?>>("responseHeader")
                 val responseBody: String? = call.argument<String>("responseBody")
+                val resourceType: String? = call.argument<String>("resourceType")
+                val webSocketHandshake: Boolean =
+                    call.argument<Boolean>("webSocketHandshake") ?: false
+                val webSocketHandshakeState: String? =
+                    call.argument<String>("webSocketHandshakeState")
+                val forceNetworkError: Boolean =
+                    call.argument<Boolean>("forceNetworkError") ?: false
+                val errorMessage: String? = call.argument<String>("errorMessage")
+                val errorStack: String? = call.argument<String>("errorStack")
 //                val responseConnection: String? = call.argument<String>("responseConnection")
 //                val responseContentType: String? = call.argument<String>("responseContentType")
 //                val responseContentEncoding: String? =
@@ -716,7 +725,21 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
 
                 val params = ResourceParams()
                 val netStatusBean = NetStatusBean()
+                val webSocketFailed =
+                    webSocketHandshake && webSocketHandshakeState == "failed"
+                val defaultErrorMessage =
+                    if (webSocketFailed) "WebSocket handshake failed" else ""
                 params.resourceMethod = method
+                params.resourceType = resourceType ?: ""
+                params.forceNetworkError = forceNetworkError || webSocketFailed
+                params.requestErrorMsg = errorMessage ?: defaultErrorMessage
+                params.requestErrorStack =
+                    errorStack ?: errorMessage ?: defaultErrorMessage
+                if (webSocketHandshake) {
+                    params.resourceWebSocketCollectionLevel = "handshake"
+                    params.resourceWebSocketHandshakeState = webSocketHandshakeState ?: ""
+                    params.enableResourceSize = false
+                }
 
                 if (requestHeader != null) {
                     params.requestHeaderMap = getHashMap(requestHeader)

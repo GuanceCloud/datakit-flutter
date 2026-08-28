@@ -30,6 +30,7 @@ class FTRUMManager {
   /// [enableNativeSwiftUIUserView] iOS only. Enable native SwiftUI automatic View tracking. Requires [enableNativeUserView].
   /// [enableNativeUserViewInFragment] Whether to automatically track Native Fragment type page data, default is false. Android only
   /// [enableNativeUserResource] Whether to perform Native Resource automatic tracking, including supported native WebSocket opening handshakes. Pure Flutter applications recommend turning off; this does not instrument Dart WebSocket traffic.
+  /// [enableWebSocketResource] Whether to collect Dart WebSocket opening handshakes as RUM Resources. Requires [enableUserResource] and defaults to false. Configure it before the first standard WebSocket connection because Dart caches its default HTTP client. Transparent collection also cannot observe protocol or compression validation errors thrown before Dart calls detachSocket; use the FTWebSocket.connect facade when complete opening-failure coverage must be guaranteed.
   /// [enableNativeAppUIBlock] Whether to perform Native Freeze automatic tracking
   /// [uiBlockDurationMS] Whether to set time range for Freeze uiBlockDurationMS
   /// [enableLongTask] Whether to detect Flutter main-isolate long tasks.
@@ -48,6 +49,7 @@ class FTRUMManager {
       double? sampleRate,
       double? sessionOnErrorSampleRate,
       bool enableUserResource = false,
+      bool enableWebSocketResource = false,
       bool? enableNativeUserAction,
       bool? enableNativeUserView,
       bool? enableNativeSwiftUIUserView,
@@ -97,6 +99,7 @@ class FTRUMManager {
     map["allowWebViewHost"] = allowWebViewHost;
     map["enableResourceHostIP"] = enableResourceHostIP;
     map["iosCrashMonitoringType"] = iosCrashMonitoringType?.value;
+    FTHttpOverrideConfig.global.webSocketResource = enableWebSocketResource;
     FTHttpOverrideConfig.global.traceResource = enableUserResource;
     FTHttpOverrideConfig.global.isInTakeUrl = isInTakeUrl;
     await channel.invokeMethod(methodRumConfig, map);
@@ -269,6 +272,8 @@ class FTRUMManager {
   /// [responseBody] Response content
   /// [resourceStatus] Response status code
   /// [resourceType] Resource type, such as native, image, media, font, css, js
+  /// [webSocketHandshake] Whether this Resource is a WebSocket opening handshake.
+  /// [webSocketHandshakeState] WebSocket handshake result: success, rejected, or failed.
   Future<void> addResource(
       {required String key,
       required String url,
@@ -279,6 +284,11 @@ class FTRUMManager {
       int? resourceStatus,
       int? resourceSize,
       String? resourceType,
+      bool webSocketHandshake = false,
+      String? webSocketHandshakeState,
+      String? errorMessage,
+      String? errorStack,
+      bool forceNetworkError = false,
       FTRUMResourceMetrics? metrics}) async {
     Map<String, dynamic> map = {};
     map["key"] = key;
@@ -286,10 +296,27 @@ class FTRUMManager {
     map["resourceMethod"] = httpMethod;
     map["requestHeader"] = requestHeader;
     map["responseHeader"] = responseHeader;
-    map["responseBody"] = responseBody;
+    if (responseBody != null) {
+      map["responseBody"] = responseBody;
+    }
     map["resourceStatus"] = resourceStatus;
-    map["resourceSize"] = resourceSize;
+    if (resourceSize != null) {
+      map["resourceSize"] = resourceSize;
+    }
     map["resourceType"] = resourceType;
+    if (webSocketHandshake) {
+      map["webSocketHandshake"] = true;
+      map["webSocketHandshakeState"] = webSocketHandshakeState;
+    }
+    if (errorMessage != null) {
+      map["errorMessage"] = errorMessage;
+    }
+    if (errorStack != null) {
+      map["errorStack"] = errorStack;
+    }
+    if (forceNetworkError) {
+      map["forceNetworkError"] = true;
+    }
     map["metrics"] = metrics?.toMap();
     await channel.invokeMethod(methodRumAddResource, map);
   }

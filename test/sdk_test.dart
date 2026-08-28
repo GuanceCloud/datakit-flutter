@@ -222,6 +222,37 @@ void main() {
     expect(call.arguments['metrics']['connectionReuse'], true);
   });
 
+  test('addResource passes WebSocket handshake metadata', () async {
+    await FTRUMManager().addResource(
+      key: 'websocket-resource-key',
+      url: 'https://example.com/socket',
+      httpMethod: 'GET',
+      requestHeader: const <String, Object?>{},
+      responseHeader: const <String, Object?>{},
+      responseBody: null,
+      resourceStatus: 101,
+      resourceSize: null,
+      resourceType: 'websocket',
+      webSocketHandshake: true,
+      webSocketHandshakeState: 'failed',
+      errorMessage: 'invalid handshake response',
+      errorStack: 'protocol validation failed',
+      forceNetworkError: true,
+    );
+
+    final call = calls.singleWhere(
+      (call) => call.method == methodRumAddResource,
+    );
+    expect(call.arguments['resourceType'], 'websocket');
+    expect(call.arguments['webSocketHandshake'], true);
+    expect(call.arguments['webSocketHandshakeState'], 'failed');
+    expect(call.arguments['errorMessage'], 'invalid handshake response');
+    expect(call.arguments['errorStack'], 'protocol validation failed');
+    expect(call.arguments['forceNetworkError'], true);
+    expect(call.arguments, isNot(contains('responseBody')));
+    expect(call.arguments, isNot(contains('resourceSize')));
+  });
+
   test('Http auto resource collection passes metadata options', () async {
     const responseBody = 'console.log(1);';
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -238,7 +269,7 @@ void main() {
     });
 
     await FTRUMManager().setConfig(enableUserResource: true);
-    final httpClient = IOClient();
+    final httpClient = IOClient(FTHttpClient(_createRealHttpClient()));
     addTearDown(httpClient.close);
 
     final response = await httpClient.get(
@@ -272,7 +303,8 @@ void main() {
     });
 
     await FTRUMManager().setConfig(enableUserResource: true);
-    final httpClient = IOClient(HttpClient()..maxConnectionsPerHost = 1);
+    final innerClient = _createRealHttpClient()..maxConnectionsPerHost = 1;
+    final httpClient = IOClient(FTHttpClient(innerClient));
     addTearDown(httpClient.close);
 
     final uri = Uri.parse('http://127.0.0.1:${server.port}/reused');
@@ -295,7 +327,7 @@ void main() {
 
   test("Http Request Test", () async {
     await FTTracer().setConfig(enableAutoTrace: true);
-    var httpClient = IOClient();
+    var httpClient = IOClient(FTHttpClient(_createRealHttpClient()));
 
     final response = await httpClient.get(Uri.parse(requestUrl));
     expect(response.statusCode, 200);
@@ -355,6 +387,12 @@ void main() {
         .setMockMethodCallHandler(channel, (null));
   });
 }
+
+HttpClient _createRealHttpClient() {
+  return _RealHttpOverrides().createHttpClient(null);
+}
+
+class _RealHttpOverrides extends HttpOverrides {}
 
 Future<void> _buildRouteTestWidget(
   WidgetTester tester,

@@ -11,6 +11,7 @@ export 'ft_rum_long_task_observer.dart';
 export 'ft_route_observer.dart';
 export 'ft_rum.dart';
 export 'ft_tracing.dart';
+export 'ft_websocket.dart';
 
 typedef FTRemoteConfigListener = void Function(FTRemoteConfigResult result);
 

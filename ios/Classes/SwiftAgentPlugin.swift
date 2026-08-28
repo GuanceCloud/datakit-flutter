@@ -454,6 +454,11 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let urlStr = context["url"] as! String
             let resourceMethod = context["resourceMethod"] as! String
             let requestHeader = context["requestHeader"] as! Dictionary<String, Any>
+            let webSocketHandshake = context["webSocketHandshake"] as? Bool ?? false
+            let webSocketHandshakeState = context["webSocketHandshakeState"] as? String
+            let forceNetworkError = context["forceNetworkError"] as? Bool ?? false
+            let errorMessage = context["errorMessage"] as? String
+            let errorStack = context["errorStack"] as? String
 
             if let url = URL.init(string: urlStr) {
                 let content = FTResourceContentModel.init()
@@ -463,6 +468,10 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 if let resourceType = context["resourceType"] as? String {
                     content.resourceType = resourceType
                 }
+                if webSocketHandshake {
+                    content.webSocketHandshake = true
+                    content.webSocketHandshakeState = webSocketHandshakeState
+                }
                 if let responseHeader = context["responseHeader"] as? Dictionary<String, Any> {
                     content.responseHeader = responseHeader
                 }
@@ -471,6 +480,28 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
                 if let resourceStatus = context["resourceStatus"] as? NSNumber {
                     content.httpStatusCode = resourceStatus.intValue
+                } else if webSocketHandshake {
+                    content.httpStatusCode = 0
+                }
+                let webSocketFailed = webSocketHandshake && webSocketHandshakeState == "failed"
+                let hasResourceError = errorMessage != nil || errorStack != nil
+                if forceNetworkError || webSocketFailed || hasResourceError {
+                    let defaultMessage = webSocketHandshake
+                        ? "WebSocket handshake failed"
+                        : "Resource request failed"
+                    let message = errorMessage ?? errorStack ?? defaultMessage
+                    let errorDomain = webSocketHandshake
+                        ? "ft_mobile_agent_flutter.websocket"
+                        : "ft_mobile_agent_flutter.resource"
+                    content.errorMessage = message
+                    content.error = NSError(
+                        domain: errorDomain,
+                        code: 0,
+                        userInfo: [NSLocalizedDescriptionKey: message]
+                    )
+                    if let errorStack = errorStack, !errorStack.isEmpty {
+                        content.responseBody = errorStack
+                    }
                 }
                 var metrics: FTResourceMetricsModel? = nil
                 if let metricsContext = context["metrics"] as? Dictionary<String, Any>, !metricsContext.isEmpty {
