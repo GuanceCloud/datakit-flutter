@@ -10,153 +10,34 @@ import XCTest
 @testable import GuanceSDK
 
 final class FTSessionReplayBridgeTests: XCTestCase {
-    override func tearDownWithError() throws {
-        FTMobileAgent.shutDown()
+    func testNativeNormalSampleStateIsForwarded() {
+        let bridge = makeSessionReplayBridge()
+
+        postNativeSampleState(sampled: true, sampledForErrorReplay: false)
+
+        XCTAssertEqual(bridge.sampleStateValue(), .normal)
     }
 
-    func testSampleRateZeroNotSampled() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 0, sessionReplayOnErrorSampleRate: 0)
+    func testNativeErrorSampleStateIsForwarded() {
+        let bridge = makeSessionReplayBridge()
 
-        postSessionReplayRUMContext()
+        postNativeSampleState(sampled: true, sampledForErrorReplay: true)
 
-        assertSessionReplaySampleState(bridge, .none)
+        XCTAssertEqual(bridge.sampleStateValue(), .error)
     }
 
-    func testSampleRateOneIsNormal() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 1, sessionReplayOnErrorSampleRate: 0)
+    func testNativeNotSampledStateIsForwarded() {
+        let bridge = makeSessionReplayBridge()
+        postNativeSampleState(sampled: true, sampledForErrorReplay: false)
 
-        postSessionReplayRUMContext()
+        postNativeSampleState(sampled: false, sampledForErrorReplay: false)
 
-        assertSessionReplaySampleState(bridge, .normal)
+        XCTAssertEqual(bridge.sampleStateValue(), .none)
     }
 
-    func testOnErrorSampleRateOneIsError() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 0, sessionReplayOnErrorSampleRate: 1)
-
-        postSessionReplayRUMContext()
-
-        assertSessionReplaySampleState(bridge, .error)
-    }
-
-    func testSampleRateUpdateStartsSampling() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 0, sessionReplayOnErrorSampleRate: 0)
-        postSessionReplayRUMContext()
-        assertSessionReplaySampleState(bridge, .none)
-
-        let expectation = expectation(description: "sample rate update")
-        bridge.setSampleStateChangedHandler { context in
-            if context["sampled"] as? Bool == true {
-                expectation.fulfill()
-            }
-        }
-
-        updateSessionReplaySampleRates(
-            bridge,
-            sampleRate: 1,
-            sessionReplayOnErrorSampleRate: 0
-        )
-        postSessionReplaySampleRateUpdate()
-
-        wait(for: [expectation], timeout: 1)
-        assertSessionReplaySampleState(bridge, .normal)
-    }
-
-    func testRumErrorSessionMarksErrorReplay() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 1, sessionReplayOnErrorSampleRate: 0)
-
-        postSessionReplayRUMContext(sampledForErrorSession: true)
-
-        assertSessionReplaySampleState(bridge, .error)
-    }
-
-    func testSampleStateHandlerReceivesCurrentStateWhenAttachedAfterEvaluation() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 1, sessionReplayOnErrorSampleRate: 0)
-        postSessionReplayRUMContext()
-        assertSessionReplaySampleState(bridge, .normal)
-
-        let expectation = expectation(description: "current sample state")
-        bridge.setSampleStateChangedHandler { context in
-            if context["sampled"] as? Bool == true,
-               context["sampledForErrorReplay"] as? Bool == false {
-                expectation.fulfill()
-            }
-        }
-
-        wait(for: [expectation], timeout: 1)
-    }
-
-    func testSampleRateUpdateStopsSamplingAndNotifiesHandler() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 1, sessionReplayOnErrorSampleRate: 0)
-        postSessionReplayRUMContext()
-        assertSessionReplaySampleState(bridge, .normal)
-
-        let expectation = expectation(description: "sample state changed to none")
-        bridge.setSampleStateChangedHandler { context in
-            if context["sampled"] as? Bool == false,
-               context["sampledForErrorReplay"] as? Bool == false {
-                expectation.fulfill()
-            }
-        }
-
-        updateSessionReplaySampleRates(
-            bridge,
-            sampleRate: 0,
-            sessionReplayOnErrorSampleRate: 0
-        )
-        postSessionReplaySampleRateUpdate()
-
-        wait(for: [expectation], timeout: 1)
-        assertSessionReplaySampleState(bridge, .none)
-    }
-
-    func testSetHasReplayPostsFalseWhenNotSampled() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 0, sessionReplayOnErrorSampleRate: 0)
-        postSessionReplayRUMContext()
-        assertSessionReplaySampleState(bridge, .none)
-
-        let receiver = SessionReplayMessageReceiver(
-            expectedKey: "sr_has_replay",
-            expectation: expectation(description: "has replay message")
-        )
-        addMessageReceiver(receiver)
-        defer {
-            FTModuleManager.sharedInstance().remove(receiver)
-        }
-
-        bridge.setHasReplay([
-            "viewId": "view-id",
-            "hasReplay": true
-        ])
-
-        wait(for: [receiver.expectation], timeout: 1)
-        let message = try XCTUnwrap(receiver.lastMessage)
-        XCTAssertEqual(message["session_has_replay"] as? Bool, false)
-        XCTAssertEqual(message["sampled_for_error_replay"] as? Bool, false)
-        XCTAssertEqual(message["view_id"] as? String, "view-id")
-    }
-
-    func testWriteSegmentAndSaveImageResourceAreSkippedWhenNotSampled() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 0, sessionReplayOnErrorSampleRate: 0)
-        postSessionReplayRUMContext()
-        assertSessionReplaySampleState(bridge, .none)
-
-        bridge.writeSegment([
-            "viewId": "view-id",
-            "segment": minimalSessionReplaySegment(viewId: "view-id")
-        ])
-
-        XCTAssertNil(bridge.value(forKey: "lastSegmentViewID") as? String)
-        XCTAssertNil(bridge.saveImageResource([
-            "bytes": Data([255, 0, 0, 255]),
-            "width": 1,
-            "height": 1
-        ]))
-    }
-
-    func testSampleStateHandlerReceivesErrorReplayPayload() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 0, sessionReplayOnErrorSampleRate: 1)
-
-        let expectation = expectation(description: "error replay sample state")
+    func testSampleStateHandlerReceivesNativePayload() {
+        let bridge = makeSessionReplayBridge()
+        let expectation = expectation(description: "native sample state")
         bridge.setSampleStateChangedHandler { context in
             if context["sampled"] as? Bool == true,
                context["sampledForErrorReplay"] as? Bool == true {
@@ -164,141 +45,126 @@ final class FTSessionReplayBridgeTests: XCTestCase {
             }
         }
 
-        postSessionReplayRUMContext()
+        postNativeSampleState(sampled: true, sampledForErrorReplay: true)
 
         wait(for: [expectation], timeout: 1)
-        assertSessionReplaySampleState(bridge, .error)
     }
 
-    func testCurrentRUMContextFiltersLinkedRUMKeys() throws {
-        let bridge = makeSessionReplayBridge(sampleRate: 1, sessionReplayOnErrorSampleRate: 0)
-        bridge.setValue(["wgt_id"], forKey: "enableLinkRUMKeys")
+    func testSampleStateHandlerReceivesLatestStateWhenAttachedLater() {
+        let bridge = makeSessionReplayBridge()
+        postNativeSampleState(sampled: true, sampledForErrorReplay: false)
+        let expectation = expectation(description: "latest sample state")
 
-        postSessionReplayRUMContext(bindInfo: [
-            "wgt_id": "widget-id",
-            "ignored_key": "ignored-value"
-        ])
+        bridge.setSampleStateChangedHandler { context in
+            if context["sampled"] as? Bool == true,
+               context["sampledForErrorReplay"] as? Bool == false {
+                expectation.fulfill()
+            }
+        }
 
-        let context = try XCTUnwrap(bridge.currentRUMContext())
-        let globalContext = try XCTUnwrap(context["globalContext"] as? [String: String])
-        let bindInfo = try XCTUnwrap(context["bindInfo"] as? [String: String])
-        XCTAssertEqual(globalContext, ["wgt_id": "widget-id"])
-        XCTAssertEqual(bindInfo, ["wgt_id": "widget-id"])
+        wait(for: [expectation], timeout: 1)
     }
 
-    private enum SessionReplaySampleStateForTest: Int {
-        case normal = 0
-        case error = 1
-        case none = 2
+    func testNewBridgeReceivesProcessLatestSampleState() {
+        let sourceBridge = makeSessionReplayBridge()
+        postNativeSampleState(sampled: true, sampledForErrorReplay: true)
+        XCTAssertEqual(sourceBridge.sampleStateValue(), .error)
+
+        let newBridge = FTDefaultSessionReplayBridge()
+
+        XCTAssertEqual(newBridge.sampleStateValue(), .error)
     }
 
-    private func makeSessionReplayBridge(
-        sampleRate: Double,
-        sessionReplayOnErrorSampleRate: Double
-    ) -> FTDefaultSessionReplayBridge {
-        let bridge = FTDefaultSessionReplayBridge()
-        flushSessionReplayMessageBus()
-        updateSessionReplaySampleRates(
-            bridge,
-            sampleRate: sampleRate,
-            sessionReplayOnErrorSampleRate: sessionReplayOnErrorSampleRate
+    func testUnrelatedMessagesDoNotChangeSampleState() {
+        let bridge = makeSessionReplayBridge()
+        postNativeSampleState(sampled: true, sampledForErrorReplay: false)
+
+        FTModuleManager.sharedInstance().postMessage(
+            withKey: "unrelated_message",
+            message: ["session_has_replay": false],
+            sync: true
         )
+
+        XCTAssertEqual(bridge.sampleStateValue(), .normal)
+    }
+
+    func testEachBridgeUsesADistinctExternalRecorderOwner() throws {
+        let first = FTDefaultSessionReplayBridge()
+        let second = FTDefaultSessionReplayBridge()
+
+        let firstOwner = try XCTUnwrap(
+            first.value(forKey: "externalRecorderOwner") as? String
+        )
+        let secondOwner = try XCTUnwrap(
+            second.value(forKey: "externalRecorderOwner") as? String
+        )
+
+        XCTAssertTrue(firstOwner.hasPrefix("flutter:"))
+        XCTAssertTrue(secondOwner.hasPrefix("flutter:"))
+        XCTAssertNotEqual(firstOwner, secondOwner)
+    }
+
+    func testExternalRecorderOwnershipIsIdempotent() {
+        let bridge = FTDefaultSessionReplayBridge()
+
+        bridge.setExternalRecorderActive(true)
+        bridge.setExternalRecorderActive(true)
+        XCTAssertEqual(
+            bridge.value(forKey: "externalRecorderActive") as? Bool,
+            true
+        )
+
+        bridge.setExternalRecorderActive(false)
+        bridge.setExternalRecorderActive(false)
+        XCTAssertEqual(
+            bridge.value(forKey: "externalRecorderActive") as? Bool,
+            false
+        )
+    }
+
+    func testSegmentNormalizationMapsFlutterContextAndSource() throws {
+        let bridge = makeSessionReplayBridge()
+        let segment = """
+        {"applicationID":"app-id","sessionID":"session-id","viewID":"view-id","globalContext":{"wgt_id":"widget-id"},"records":[{"type":10,"timestamp":1}]}
+        """
+
+        let normalized = try XCTUnwrap(
+            bridge.perform(
+                NSSelectorFromString("normalizedSegmentFromSegment:viewID:"),
+                with: segment,
+                with: "view-id"
+            )?.takeUnretainedValue() as? String
+        )
+        let data = try XCTUnwrap(normalized.data(using: .utf8))
+        let json = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+
+        XCTAssertEqual(json["source"] as? String, "flutter")
+        XCTAssertNil(json["globalContext"])
+        XCTAssertEqual(
+            json["bindInfo"] as? [String: String],
+            ["wgt_id": "widget-id"]
+        )
+    }
+
+    private func makeSessionReplayBridge() -> FTDefaultSessionReplayBridge {
+        let bridge = FTDefaultSessionReplayBridge()
+        postNativeSampleState(sampled: false, sampledForErrorReplay: false)
         return bridge
     }
 
-    private func updateSessionReplaySampleRates(
-        _ bridge: FTDefaultSessionReplayBridge,
-        sampleRate: Double,
-        sessionReplayOnErrorSampleRate: Double
+    private func postNativeSampleState(
+        sampled: Bool,
+        sampledForErrorReplay: Bool
     ) {
-        bridge.setValue(NSNumber(value: Int(sampleRate * 100)), forKey: "sampleRate")
-        bridge.setValue(NSNumber(value: Int(sessionReplayOnErrorSampleRate * 100)), forKey: "sessionReplayOnErrorSampleRate")
-    }
-
-    private func postSessionReplayRUMContext(
-        sampledForErrorSession: Bool = false,
-        bindInfo: [String: Any]? = nil
-    ) {
-        var context: [String: Any] = [
-            "app_id": "app-id",
-            "session_id": UUID().uuidString,
-            "view_id": "view-id"
-        ]
-        if sampledForErrorSession {
-            context["sampled_for_error_session"] = NSNumber(value: true)
-        }
-        if let bindInfo = bindInfo {
-            context["bindInfo"] = bindInfo
-        }
         FTModuleManager.sharedInstance().postMessage(
-            withKey: "rum_context",
-            message: context,
+            withKey: "sr_has_replay",
+            message: [
+                "session_has_replay": sampled,
+                "sampled_for_error_replay": sampledForErrorReplay,
+            ],
             sync: true
         )
-    }
-
-    private func postSessionReplaySampleRateUpdate() {
-        FTModuleManager.sharedInstance().postMessage(
-            withKey: "sr_sample_rate_update",
-            message: [:],
-            sync: true
-        )
-    }
-
-    private func assertSessionReplaySampleState(
-        _ bridge: FTDefaultSessionReplayBridge,
-        _ expected: SessionReplaySampleStateForTest,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        XCTAssertEqual(
-            bridge.sampleStateValue().rawValue,
-            expected.rawValue,
-            file: file,
-            line: line
-        )
-    }
-
-    private func flushSessionReplayMessageBus() {
-        FTModuleManager.sharedInstance().postMessage(
-            withKey: "ft_session_replay_test_flush",
-            message: [:],
-            sync: true
-        )
-    }
-
-    private func addMessageReceiver(_ receiver: SessionReplayMessageReceiver) {
-        FTModuleManager.sharedInstance().add(receiver)
-        FTModuleManager.sharedInstance().postMessage(
-            withKey: "ft_session_replay_test_flush_add_receiver",
-            message: [:],
-            sync: true
-        )
-    }
-
-    private func minimalSessionReplaySegment(viewId: String) -> String {
-        return """
-        {"applicationID":"app-id","sessionID":"session-id","viewID":"\(viewId)","records":[{"type":10,"timestamp":1}]}
-        """
-    }
-}
-
-private final class SessionReplayMessageReceiver: NSObject, FTMessageReceiver {
-    let expectation: XCTestExpectation
-    private let expectedKey: String
-    private(set) var lastMessage: [AnyHashable: Any]?
-
-    init(expectedKey: String, expectation: XCTestExpectation) {
-        self.expectedKey = expectedKey
-        self.expectation = expectation
-        super.init()
-    }
-
-    func receive(_ key: String, message: [AnyHashable: Any]) {
-        guard key == expectedKey else {
-            return
-        }
-        lastMessage = message
-        expectation.fulfill()
     }
 }

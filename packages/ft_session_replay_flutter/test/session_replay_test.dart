@@ -12,15 +12,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final callResult = <String, bool>{};
+  final methodCalls = <MethodCall>[];
   Map<String, dynamic>? lastMethodArguments;
 
-  setUp(() {
-    FTSessionReplayManager().resetForTesting();
+  setUp(() async {
+    await FTSessionReplayManager().resetForTesting();
     callResult.clear();
+    methodCalls.clear();
     lastMethodArguments = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-      if (methodCall.arguments is Map) {
+      methodCalls.add(methodCall);
+      if (methodCall.method == methodSessionReplayConfig &&
+          methodCall.arguments is Map) {
         lastMethodArguments = Map<String, dynamic>.from(
           methodCall.arguments as Map<dynamic, dynamic>,
         );
@@ -41,8 +45,8 @@ void main() {
     });
   });
 
-  tearDown(() {
-    FTSessionReplayManager().resetForTesting();
+  tearDown(() async {
+    await FTSessionReplayManager().resetForTesting();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -61,6 +65,13 @@ void main() {
     ));
 
     expect(callResult[methodSessionReplayConfig], true);
+    expect(
+      methodCalls.map((call) => call.method).take(2),
+      orderedEquals(<String>[
+        methodSessionReplayConfig,
+        methodSessionReplaySetExternalRecorderActive,
+      ]),
+    );
     expect(lastMethodArguments, <String, dynamic>{
       'sampleRate': 0.75,
       'sessionReplayOnErrorSampleRate': 0.25,
@@ -150,7 +161,7 @@ void main() {
     expect(callResult[methodSessionReplayConfig], isNull);
     expect(FTSessionReplay.instance, same(firstReplay));
 
-    FTSessionReplayManager().resetForTesting();
+    await FTSessionReplayManager().resetForTesting();
     callResult.clear();
     lastMethodArguments = null;
 
@@ -206,6 +217,51 @@ void main() {
     expect(states, hasLength(1));
     expect(states.single.sampled, false);
     expect(states.single.sampledForErrorReplay, false);
+  });
+
+  test('external recorder ownership follows capture activity idempotently',
+      () async {
+    await FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+
+    List<bool> activeStates() => methodCalls
+        .where((call) =>
+            call.method == methodSessionReplaySetExternalRecorderActive)
+        .map((call) =>
+            (call.arguments as Map<dynamic, dynamic>)['active'] as bool)
+        .toList();
+
+    expect(activeStates(), <bool>[true]);
+
+    await FTSessionReplayManager().setCaptureActive(true);
+    await FTSessionReplayManager().setCaptureActive(false);
+    await FTSessionReplayManager().setCaptureActive(false);
+    await FTSessionReplayManager().setCaptureActive(true);
+
+    expect(activeStates(), <bool>[true, false, true]);
+
+    await FTSessionReplayManager().resetForTesting();
+    expect(activeStates(), <bool>[true, false, true, false]);
+  });
+
+  test('configuration keeps recorder released while capture is inactive',
+      () async {
+    await FTSessionReplayManager().setCaptureActive(false);
+    await FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+
+    List<bool> activeStates() => methodCalls
+        .where((call) =>
+            call.method == methodSessionReplaySetExternalRecorderActive)
+        .map((call) =>
+            (call.arguments as Map<dynamic, dynamic>)['active'] as bool)
+        .toList();
+
+    expect(activeStates(), isEmpty);
+
+    await FTSessionReplayManager().setCaptureActive(true);
+    expect(activeStates(), <bool>[true]);
+
+    await FTSessionReplayManager().resetForTesting();
+    expect(activeStates(), <bool>[true, false]);
   });
 
   test('Session Replay current context parses linked RUM keys', () async {
@@ -277,7 +333,7 @@ void main() {
 
       expect(platform.segments, isNotEmpty);
     } finally {
-      FTSessionReplayManager().resetForTesting();
+      await FTSessionReplayManager().resetForTesting();
     }
   });
 }

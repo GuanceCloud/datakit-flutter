@@ -15,6 +15,8 @@ public class FTSessionReplayFlutterPlugin: NSObject, FlutterPlugin {
     static let METHOD_SESSION_REPLAY_TELEMETRY_DEBUG = "ftSessionReplayTelemetryDebug"
     static let METHOD_SESSION_REPLAY_TELEMETRY_ERROR = "ftSessionReplayTelemetryError"
     static let METHOD_SESSION_REPLAY_SAVE_IMAGE_RESOURCE = "ftSessionReplaySaveImageResource"
+    static let METHOD_SESSION_REPLAY_SET_EXTERNAL_RECORDER_ACTIVE =
+        "ftSessionReplaySetExternalRecorderActive"
     static let METHOD_SESSION_REPLAY_SAMPLE_STATE_CHANGED = "ftSessionReplaySampleStateChanged"
 
     public static func register(with registrar: FlutterPluginRegistrar) {
@@ -36,6 +38,15 @@ public class FTSessionReplayFlutterPlugin: NSObject, FlutterPlugin {
             )
         }
         registrar.addMethodCallDelegate(instance, channel: channel)
+        registrar.publish(instance)
+    }
+
+    public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+        sessionReplayBridge.setExternalRecorderActive(false)
+        sessionReplayBridge.setSampleStateChangedHandler(nil)
+        channel?.setMethodCallHandler(nil)
+        channel = nil
+        sessionReplayStateChannel = nil
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -66,6 +77,17 @@ public class FTSessionReplayFlutterPlugin: NSObject, FlutterPlugin {
             result(nil)
         case FTSessionReplayFlutterPlugin.METHOD_SESSION_REPLAY_SAVE_IMAGE_RESOURCE:
             result(sessionReplayBridge.saveImageResource(context))
+        case FTSessionReplayFlutterPlugin.METHOD_SESSION_REPLAY_SET_EXTERNAL_RECORDER_ACTIVE:
+            guard let active = context["active"] as? Bool else {
+                result(FlutterError(
+                    code: "INVALID_ARGUMENT",
+                    message: "Missing external recorder active state",
+                    details: nil
+                ))
+                return
+            }
+            sessionReplayBridge.setExternalRecorderActive(active)
+            result(nil)
         default:
             result(FlutterMethodNotImplemented)
         }

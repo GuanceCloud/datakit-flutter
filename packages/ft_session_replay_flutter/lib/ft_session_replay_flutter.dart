@@ -90,18 +90,37 @@ class FTSessionReplayManager {
   FTSessionReplayManager._internal();
 
   bool _configured = false;
+  bool _captureActive = true;
 
   Future<void> setConfig(FTSessionReplayConfig config) async {
     if (_configured) {
       return;
     }
     _configured = true;
-    await FTSessionReplay.init(config);
+    try {
+      await FTSessionReplay.init(
+        config,
+        captureActive: _captureActive,
+      );
+    } catch (_) {
+      _configured = false;
+      rethrow;
+    }
+  }
+
+  /// Controls whether Flutter is actively capturing Session Replay.
+  ///
+  /// Add-to-App integrations should set this to `false` before showing native
+  /// UI and restore it to `true` when the Flutter surface becomes visible.
+  Future<void> setCaptureActive(bool active) async {
+    _captureActive = active;
+    await FTSessionReplay.instance?.setCaptureActive(active);
   }
 
   @visibleForTesting
-  void resetForTesting() {
+  Future<void> resetForTesting() async {
     _configured = false;
-    resetSessionReplay();
+    _captureActive = true;
+    await resetSessionReplay();
   }
 }

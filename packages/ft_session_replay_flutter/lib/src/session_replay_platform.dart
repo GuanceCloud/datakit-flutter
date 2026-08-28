@@ -15,14 +15,16 @@ class FTSessionReplaySampleState {
 }
 
 class FTSessionReplayPlatform {
-  static FTSessionReplayPlatform instance = FTMethodChannelSessionReplayPlatform();
+  static FTSessionReplayPlatform instance =
+      FTMethodChannelSessionReplayPlatform();
 
   Object? get isolateToken => null;
 
   FutureOr<bool> enable(
     Map<String, dynamic> configuration,
     void Function(RUMContext) onContextChanged,
-  ) async => true;
+  ) async =>
+      true;
 
   FutureOr<RUMContext?> getCurrentContext() => null;
 
@@ -33,6 +35,8 @@ class FTSessionReplayPlatform {
   void setSampleStateChangedHandler(
     void Function(FTSessionReplaySampleState state)? handler,
   ) {}
+
+  FutureOr<void> setExternalRecorderActive(bool active) {}
 
   FutureOr<void> setHasReplay(String viewId, bool hasReplay) {}
 
@@ -110,7 +114,8 @@ class FTMethodChannelSessionReplayPlatform extends FTSessionReplayPlatform {
 
   @override
   Future<RUMContext?> getCurrentContext() async {
-    final Object? data = await channel.invokeMethod(methodSessionReplayGetRumContext);
+    final Object? data =
+        await channel.invokeMethod(methodSessionReplayGetRumContext);
     if (data is! Map) return null;
 
     final applicationId = _stringValue(data['applicationId']) ??
@@ -146,15 +151,25 @@ class FTMethodChannelSessionReplayPlatform extends FTSessionReplayPlatform {
 
   @override
   Future<void> setHasReplay(String viewId, bool hasReplay) async {
-    await channel.invokeMethod(methodSessionReplaySetHasReplay, <String, dynamic>{
+    await channel
+        .invokeMethod(methodSessionReplaySetHasReplay, <String, dynamic>{
       'viewId': viewId,
       'hasReplay': hasReplay,
     });
   }
 
   @override
+  Future<void> setExternalRecorderActive(bool active) async {
+    await channel.invokeMethod(
+      methodSessionReplaySetExternalRecorderActive,
+      <String, dynamic>{'active': active},
+    );
+  }
+
+  @override
   Future<void> setRecordCount(String viewId, int count) async {
-    await channel.invokeMethod(methodSessionReplaySetRecordCount, <String, dynamic>{
+    await channel
+        .invokeMethod(methodSessionReplaySetRecordCount, <String, dynamic>{
       'viewId': viewId,
       'count': count,
     });
@@ -162,7 +177,8 @@ class FTMethodChannelSessionReplayPlatform extends FTSessionReplayPlatform {
 
   @override
   Future<void> writeSegment(String record, String viewId) async {
-    await channel.invokeMethod(methodSessionReplayWriteSegment, <String, dynamic>{
+    await channel
+        .invokeMethod(methodSessionReplayWriteSegment, <String, dynamic>{
       'segment': record,
       'viewId': viewId,
     });
@@ -171,7 +187,8 @@ class FTMethodChannelSessionReplayPlatform extends FTSessionReplayPlatform {
   @override
   Future<void> telemetryDebug(String id, String message) async {
     try {
-      await channel.invokeMethod(methodSessionReplayTelemetryDebug, <String, dynamic>{
+      await channel
+          .invokeMethod(methodSessionReplayTelemetryDebug, <String, dynamic>{
         'id': id,
         'message': message,
       });
@@ -183,7 +200,8 @@ class FTMethodChannelSessionReplayPlatform extends FTSessionReplayPlatform {
   @override
   Future<void> telemetryError(String message, String kind, String stack) async {
     try {
-      await channel.invokeMethod(methodSessionReplayTelemetryError, <String, dynamic>{
+      await channel
+          .invokeMethod(methodSessionReplayTelemetryError, <String, dynamic>{
         'message': message,
         'kind': kind,
         'stack': stack,

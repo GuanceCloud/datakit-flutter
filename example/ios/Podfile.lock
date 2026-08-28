@@ -2,60 +2,60 @@ PODS:
   - Flutter (1.0.0)
   - ft_mobile_agent_flutter (0.0.2):
     - Flutter
-    - GuanceSDK (= 1.6.7)
+    - GuanceSDK (= 1.6.8-alpha.2)
   - ft_session_replay_flutter (0.1.0):
     - Flutter
-    - GuanceSDK (= 1.6.7)
-    - GuanceSDK/SessionReplay (= 1.6.7)
+    - GuanceSDK (= 1.6.8-alpha.2)
+    - GuanceSDK/SessionReplay (= 1.6.8-alpha.2)
   - FTTest (0.0.1):
     - Flutter
     - GuanceSDK
-  - GuanceSDK (1.6.7):
-    - GuanceSDK/Agent (= 1.6.7)
-  - GuanceSDK/Agent (1.6.7):
+  - GuanceSDK (1.6.8-alpha.2):
+    - GuanceSDK/Agent (= 1.6.8-alpha.2)
+  - GuanceSDK/Agent (1.6.8-alpha.2):
     - GuanceSDK/Core
-  - GuanceSDK/Core (1.6.7):
-    - GuanceSDK/Core/BaseUtils (= 1.6.7)
-    - GuanceSDK/Core/DataManager (= 1.6.7)
-    - GuanceSDK/Core/FTRUM (= 1.6.7)
-    - GuanceSDK/Core/FTWKWebView (= 1.6.7)
-    - GuanceSDK/Core/Logger (= 1.6.7)
-    - GuanceSDK/Core/Protocol (= 1.6.7)
-    - GuanceSDK/Core/RemoteConfig (= 1.6.7)
-    - GuanceSDK/Core/URLSessionAutoInstrumentation (= 1.6.7)
-  - GuanceSDK/Core/BaseUtils (1.6.7):
-    - GuanceSDK/Core/BaseUtils/Base (= 1.6.7)
-    - GuanceSDK/Core/BaseUtils/Swizzle (= 1.6.7)
-    - GuanceSDK/Core/BaseUtils/Thread (= 1.6.7)
-  - GuanceSDK/Core/BaseUtils/Base (1.6.7):
+  - GuanceSDK/Core (1.6.8-alpha.2):
+    - GuanceSDK/Core/BaseUtils (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/DataManager (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/FTRUM (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/FTWKWebView (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/Logger (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/Protocol (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/RemoteConfig (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/URLSessionAutoInstrumentation (= 1.6.8-alpha.2)
+  - GuanceSDK/Core/BaseUtils (1.6.8-alpha.2):
+    - GuanceSDK/Core/BaseUtils/Base (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/BaseUtils/Swizzle (= 1.6.8-alpha.2)
+    - GuanceSDK/Core/BaseUtils/Thread (= 1.6.8-alpha.2)
+  - GuanceSDK/Core/BaseUtils/Base (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Thread
-  - GuanceSDK/Core/BaseUtils/Swizzle (1.6.7):
+  - GuanceSDK/Core/BaseUtils/Swizzle (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Base
-  - GuanceSDK/Core/BaseUtils/Thread (1.6.7)
-  - GuanceSDK/Core/DataManager (1.6.7):
+  - GuanceSDK/Core/BaseUtils/Thread (1.6.8-alpha.2)
+  - GuanceSDK/Core/DataManager (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Base
     - GuanceSDK/Core/BaseUtils/Thread
     - GuanceSDK/Core/Protocol
-  - GuanceSDK/Core/FTRUM (1.6.7):
+  - GuanceSDK/Core/FTRUM (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Base
     - GuanceSDK/Core/Protocol
-  - GuanceSDK/Core/FTWKWebView (1.6.7):
+  - GuanceSDK/Core/FTWKWebView (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Swizzle
     - GuanceSDK/Core/Protocol
-  - GuanceSDK/Core/Logger (1.6.7):
+  - GuanceSDK/Core/Logger (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Base
     - GuanceSDK/Core/Protocol
-  - GuanceSDK/Core/Protocol (1.6.7)
-  - GuanceSDK/Core/RemoteConfig (1.6.7):
+  - GuanceSDK/Core/Protocol (1.6.8-alpha.2)
+  - GuanceSDK/Core/RemoteConfig (1.6.8-alpha.2):
     - GuanceSDK/Core/DataManager
-  - GuanceSDK/Core/URLSessionAutoInstrumentation (1.6.7):
+  - GuanceSDK/Core/URLSessionAutoInstrumentation (1.6.8-alpha.2):
     - GuanceSDK/Core/BaseUtils/Swizzle
     - GuanceSDK/Core/Protocol
-  - GuanceSDK/Extension (1.6.7):
+  - GuanceSDK/Extension (1.6.8-alpha.2):
     - GuanceSDK/WidgetExtension
-  - GuanceSDK/SessionReplay (1.6.7):
+  - GuanceSDK/SessionReplay (1.6.8-alpha.2):
     - GuanceSDK/Core
-  - GuanceSDK/WidgetExtension (1.6.7):
+  - GuanceSDK/WidgetExtension (1.6.8-alpha.2):
     - GuanceSDK/Core/FTRUM
     - GuanceSDK/Core/Logger
     - GuanceSDK/Core/URLSessionAutoInstrumentation
@@ -99,10 +99,10 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
-  ft_mobile_agent_flutter: 2ccad40a9907cfe2bf67fe747bafbb5799792901
-  ft_session_replay_flutter: f79be2d250afe0e52b51e7bf890000f93c5f6322
+  ft_mobile_agent_flutter: 14f20dab3f3aaea0b74d31d9c8725e49e53debb1
+  ft_session_replay_flutter: dd637bb7bdb81f7065c4fffa7d425cb60dd23d0d
   FTTest: 20d1c177af180a064eafb1b6f1dc5fbd055a4342
-  GuanceSDK: c2e8f6edbc1de23815461038913cb2fcdf3d4e18
+  GuanceSDK: 9d0e6b4fab41c0c894bf48aff1661846467abdb5
   image_picker_ios: 7fe1ff8e34c1790d6fff70a32484959f563a928a
   permission_handler_apple: 4ed2196e43d0651e8ff7ca3483a069d469701f2d
   webview_flutter_wkwebview: 1821ceac936eba6f7984d89a9f3bcb4dea99ebb2

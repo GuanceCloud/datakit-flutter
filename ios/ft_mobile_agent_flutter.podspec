@@ -15,7 +15,7 @@ Plugin based on Guance Cloud iOS Android
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'GuanceSDK', '1.6.7'
+  s.dependency 'GuanceSDK', '1.6.8-alpha.2'
   s.ios.deployment_target = '12.0'
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
