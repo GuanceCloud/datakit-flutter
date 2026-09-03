@@ -106,8 +106,8 @@ class FTMobileFlutter {
   /// [enableFileDataStore] Android only. Enable file-backed cache storage.
   /// [needTransformOldCache] Android only. Migrate old SQLite cache data when enabling FileStore.
   /// [fileDataStoreShadow] Android only. Mirror SQLite cache writes to FileStore while keeping SQLite as read path.
-  /// [enableDataFilter] Whether to enable SDK-side DataKit-compatible data filtering. Default is enabled by native SDKs.
-  /// [dataFilters] Local DataKit-compatible filter rules grouped by category, currently supports `logging` and `rum`.
+  /// [enableDataFilter] Whether to enable SDK-side filtering for app-configured and workspace blocklist rules. Enabled by default in native SDKs.
+  /// [dataFilters] App-configured filter rules grouped by category, currently supports `logging` and `rum`.
   /// [iOSGroupIdentifiers]
   /// [dataSyncRetryCount] Android only
   /// [customHttpOverrides] Custom HttpOverrides object, used when enabling HTTP tracing
