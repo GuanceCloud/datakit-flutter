@@ -3,9 +3,10 @@
 > * [Android](https://github.com/GuanceCloud/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/GuanceCloud/datakit-ios/blob/develop/CHANGELOG.md)
 
-## Unreleased
-* Compatible with Android ft-sdk 1.7.5, ft-native 1.1.3, and iOS GuanceSDK 1.6.7.
+## 0.5.8-dev.1
+* Compatible with Android ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS GuanceSDK 1.6.8-alpha.2.
 * Native Resource tracking now includes supported native WebSocket opening handshakes when `enableNativeUserResource` is enabled; Dart WebSocket traffic is not instrumented.
+* Added `FTRUMManager().setConfig(enableWebSocketResource)` and `FTWebSocket.connect(...)` to collect Dart WebSocket opening handshakes as RUM Resources; `enableUserResource` must also be enabled.
 * Android `allowWebViewHost` now maps to the shared native SDK configuration while the Flutter API remains unchanged.
 
 ---

@@ -1,5 +1,5 @@
 # ft_session_replay_flutter
-## Unreleased
+## 0.1.1-dev.2
 * Compatible with Android ft-session-replay 0.1.9-alpha01, ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS GuanceSDK/SessionReplay 1.6.8-alpha.2.
 * Moved Flutter Session Replay sampling, RUM linkage, persistence, resources, and upload behind the native External Replay APIs.
 * Added `FTSessionReplayManager().setCaptureActive(...)` for native/Flutter Add-to-App transitions and multi-engine recorder ownership.
