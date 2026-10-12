@@ -1,5 +1,7 @@
 import UIKit
 import Flutter
+import FTTest
+import ft_mobile_agent_flutter
 //import GuanceSDK
 
 @main
@@ -37,6 +39,18 @@ import Flutter
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    SwiftAgentPlugin.setConfigurationObserverForRegistration { event in
+      switch event {
+      case let .base(context, config):
+        _ = FTTypeValidator.validateBase(context, config: config)
+      case let .log(context, config):
+        _ = FTTypeValidator.validateLog(context, config: config)
+      case let .trace(context, config):
+        _ = FTTypeValidator.validateTrace(context, config: config)
+      case let .rum(context, config):
+        _ = FTTypeValidator.validateRUM(context, config: config)
+      }
+    }
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 }

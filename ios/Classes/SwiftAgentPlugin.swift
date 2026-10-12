@@ -4,6 +4,10 @@ import GuanceSDK
 
 public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
+    private static let configurationObserverLock = NSLock()
+    private static var registrationConfigurationObserver: FTConfigurationObserver?
+
+    private let configurationObserver: FTConfigurationObserver?
     private var channel: FlutterMethodChannel?
     private var remoteConfigurationEnabled = false
     private var remoteConfigMiniUpdateInterval = 12 * 60 * 60
@@ -48,9 +52,33 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
     static let METHOD_GET_TRACE_HEADER = "ftTraceGetHeader"
 
 
+    public override convenience init() {
+        self.init(configurationObserver: nil)
+    }
+
+    public init(configurationObserver: FTConfigurationObserver?) {
+        self.configurationObserver = configurationObserver
+        super.init()
+    }
+
+    /// Set before plugin registration to observe configurations in a diagnostic host.
+    /// Existing instances keep their observer; directly initialized instances are unaffected.
+    public static func setConfigurationObserverForRegistration(_ observer: FTConfigurationObserver?) {
+        configurationObserverLock.lock()
+        registrationConfigurationObserver = observer
+        configurationObserverLock.unlock()
+    }
+
+    static func makeRegistrationInstance() -> SwiftAgentPlugin {
+        configurationObserverLock.lock()
+        let observer = registrationConfigurationObserver
+        configurationObserverLock.unlock()
+        return SwiftAgentPlugin(configurationObserver: observer)
+    }
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "ft_mobile_agent_flutter", binaryMessenger: registrar.messenger())
-        let instance = SwiftAgentPlugin()
+        let instance = makeRegistrationInstance()
         instance.channel = channel
         registrar.addMethodCallDelegate(instance, channel: channel)
     }
@@ -173,11 +201,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
             }
             FTMobileAgent.start(withConfigOptions: config)
-#if FT_SDK_TESTING
-            result(test("validateBase:",context,config))
-#else
+            configurationObserver?(.base(context: context, config: config))
             result(nil)
-#endif
         case SwiftAgentPlugin.METHOD_FLUSH_SYNC_DATA:
             FTMobileAgent.sharedInstance().flushSyncData()
             result(nil)
@@ -267,11 +292,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 logConfig.globalContext = globalContext
             }
             FTMobileAgent.sharedInstance().startLogger(withConfigOptions: logConfig)
-#if FT_SDK_TESTING
-            result(test("validateLog:",context,logConfig))
-#else
+            configurationObserver?(.log(context: context, config: logConfig))
             result(nil)
-#endif
         case SwiftAgentPlugin.METHOD_LOGGING:
             if let content = context["content"] as? String {
                 let status = context["status"] as? NSNumber ?? NSNumber(value: 0)
@@ -301,11 +323,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 traceConfig.networkTraceType = FTNetworkTraceType(rawValue: traceType.uintValue)!
             }
             FTMobileAgent.sharedInstance().startTrace(withConfigOptions: traceConfig)
-#if FT_SDK_TESTING
-            result(test("validateTrace:",context,traceConfig))
-#else
+            configurationObserver?(.trace(context: context, config: traceConfig))
             result(nil)
-#endif
         case SwiftAgentPlugin.METHOD_GET_TRACE_HEADER:
             let urlStr = context["url"] as! String
             let key = context["key"] as? String
@@ -390,11 +409,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
 
                 FTMobileAgent.sharedInstance().startRum(withConfigOptions: rumConfig)
-#if FT_SDK_TESTING
-                result(test("validateRUM:",context,rumConfig))
-#else
+                configurationObserver?(.rum(context: context, config: rumConfig))
                 result(nil)
-#endif
                 return
             }
             result(nil)
@@ -640,21 +656,4 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         if let value = override["logLevelFilters"] as? [String] { model.logLevelFilters = value }
         if let value = override["logEnableCustomLog"] as? Bool { model.logEnableCustomLog = NSNumber(value: value) }
     }
-#if FT_SDK_TESTING
-    func test(_ selectorName:String,_ context:[String:Any],_ config:Any)->Bool{
-        if let validatorClass = NSClassFromString("FTTest.FTTypeValidator") as? NSObject.Type {
-            let selector = NSSelectorFromString(selectorName)
-            if validatorClass.responds(to: selector) {
-                let param:[String : Any] = ["context":context,"config":config]
-                let res = validatorClass.perform(selector, with: param)?
-                    .takeUnretainedValue()
-                if let res = res as? Bool {
-                    return res
-                }
-            }
-        }
-        return false
-    }
-#endif
-
 }

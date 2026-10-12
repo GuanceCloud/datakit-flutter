@@ -241,7 +241,7 @@ extension NSNumber {
     @available(iOS 14.0, *)
     let logger = Logger(subsystem: "com.example.app", category: "test")
 
-@objc class FTTypeValidator:NSObject {
+public enum FTTypeValidator {
     /// Validate the value type of the specified key in the dictionary
     static func validate<T>(_ context: [String: Any], key: String, type: T.Type) -> Bool {
         return context[key] is T
@@ -302,9 +302,7 @@ extension NSNumber {
         return res.count == 0
     }
     
-    @objc static func validateRUM(_ param:[String: Any])->NSNumber{
-        let config = param["config"] as! FTRumConfig
-        let context = param["context"] as! [String:Any]
+    public static func validateRUM(_ context: [String: Any], config: FTRumConfig) -> Bool {
         let rules:[String : Any.Type] = [
             Constants.RUM.rumAppId:String.self,
             Constants.RUM.sampleRate:Double.self,
@@ -324,11 +322,9 @@ extension NSNumber {
             Constants.RUM.rumCacheLimitCount:Int.self,
             Constants.RUM.rumCacheDiscard:Int.self,
         ]
-        return NSNumber(booleanLiteral:validateAll(context, rules: rules,type: "RUM",config:config ))
+        return validateAll(context, rules: rules, type: "RUM", config: config)
     }
-    @objc static func validateLog(_ param:[String: Any])->NSNumber{
-        let config = param["config"] as! FTLoggerConfig
-        let context = param["context"] as! [String:Any]
+    public static func validateLog(_ context: [String: Any], config: FTLoggerConfig) -> Bool {
         let rules:[String : Any.Type] = [
             Constants.Log.sampleRate:Double.self,
             Constants.Log.logCacheDiscard:Int.self,
@@ -339,22 +335,18 @@ extension NSNumber {
             Constants.Log.logCacheLimitCount:Int.self,
             Constants.Log.globalContext:Dictionary<String, String>.self,
         ]
-        return  NSNumber(booleanLiteral:validateAll(context, rules: rules, type: "Log",config: config))
+        return validateAll(context, rules: rules, type: "Log", config: config)
     }
-    @objc static func validateTrace(_ param:[String: Any])->NSNumber{
-        let config = param["config"] as! FTTraceConfig
-        let context = param["context"] as! [String:Any]
+    public static func validateTrace(_ context: [String: Any], config: FTTraceConfig) -> Bool {
         let rules:[String : Any.Type] = [
             Constants.Trace.sampleRate:Double.self,
             Constants.Trace.enableLinkRUMData:Bool.self,
             Constants.Trace.enableNativeAutoTrace:Bool.self,
             Constants.Trace.traceType:Int.self,
         ]
-        return NSNumber(booleanLiteral:validateAll(context, rules: rules, type: "Trace",config: config))
+        return validateAll(context, rules: rules, type: "Trace", config: config)
     }
-    @objc static func validateBase(_ param:[String: Any]) -> NSNumber{
-        let config = param["config"] as! FTSDKConfig
-        let context = param["context"] as! [String:Any]
+    public static func validateBase(_ context: [String: Any], config: FTSDKConfig) -> Bool {
         let rules:[String : Any.Type] = [
             Constants.Base.datakitUrl:String.self,
             Constants.Base.datawayUrl:String.self,
@@ -378,6 +370,6 @@ extension NSNumber {
             Constants.Base.dataFilters:Dictionary<String, [String]>.self,
             Constants.Base.globalContext:Dictionary<String, String>.self,
         ]
-        return NSNumber(booleanLiteral:validateAll(context, rules: rules, type: "SDK",config:config))
+        return validateAll(context, rules: rules, type: "SDK", config: config)
     }
 }
