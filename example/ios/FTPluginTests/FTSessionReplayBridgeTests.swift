@@ -6,7 +6,11 @@
 //
 
 import XCTest
+#if canImport(ft_session_replay_flutter_bridge)
+@testable import ft_session_replay_flutter_bridge
+#else
 @testable import ft_session_replay_flutter
+#endif
 @testable import GuanceSDK
 
 final class FTSessionReplayBridgeTests: XCTestCase {

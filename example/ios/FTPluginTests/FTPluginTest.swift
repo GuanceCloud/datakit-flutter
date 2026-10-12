@@ -5,7 +5,11 @@
 
 import XCTest
 import Flutter
+#if canImport(ft_mobile_agent_flutter_impl)
+@testable import ft_mobile_agent_flutter_impl
+#else
 @testable import ft_mobile_agent_flutter
+#endif
 import FTTest
 import GuanceSDK
 

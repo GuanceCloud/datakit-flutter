@@ -1,7 +1,11 @@
 import UIKit
 import Flutter
 import FTTest
+#if canImport(ft_mobile_agent_flutter_impl)
+import ft_mobile_agent_flutter_impl
+#else
 import ft_mobile_agent_flutter
+#endif
 //import GuanceSDK
 
 @main

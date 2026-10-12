@@ -4,7 +4,7 @@ description: Demonstrates how to use the agent plugin.
 publish_to: 'none'
 
 environment:
-  sdk: ">=2.12.0 <3.0.0"
+  sdk: ">=2.17.0 <4.0.0"
 
 dependencies:
   http: ^0.13.4
@@ -34,6 +34,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter.
 flutter:
+  # Keep this example on CocoaPods; the SDK plugins also support SwiftPM.
+  config:
+    enable-swift-package-manager: false
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
