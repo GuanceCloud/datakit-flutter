@@ -14,6 +14,68 @@ import XCTest
 @testable import GuanceSDK
 
 final class FTSessionReplayBridgeTests: XCTestCase {
+    func testTelemetryPreservesSDKLogLevelsAndMetadata() {
+        let marker = UUID().uuidString
+        let received = expectation(description: "SDK replay telemetry")
+        received.expectedFulfillmentCount = 3
+        let logger = ReplayLogCapture(marker: marker) { _ in received.fulfill() }
+        let wasEnabled = FTLog.isLoggerEnabled()
+        defer {
+            FTLog.sharedInstance().shutDown()
+            FTLog.enable(wasEnabled)
+        }
+        FTLog.enable(true)
+        FTLog.add(logger)
+        let bridge = FTDefaultSessionReplayBridge()
+
+        bridge.telemetryDebug(["id": "debug-id", "message": "\(marker)-debug"])
+        bridge.telemetryError(["kind": "error-kind", "message": "\(marker)-error"])
+        bridge.telemetryError([
+            "kind": "error-kind", "message": "\(marker)-stack", "stack": "stack trace"
+        ])
+
+        wait(for: [received], timeout: 1)
+        let messages = logger.messages
+        XCTAssertEqual(messages.map { $0.message }, [
+            "[Flutter Session Replay][debug-id] \(marker)-debug",
+            "[Flutter Session Replay][error-kind] \(marker)-error",
+            "[Flutter Session Replay][error-kind] \(marker)-stack\nstack trace"
+        ])
+        // Objective-C LogStatus defines StatusDebug = 5 and StatusError = 2.
+        XCTAssertEqual(messages.map { $0.level.rawValue }, [5, 2, 2])
+        XCTAssertEqual(messages.map { $0.function }, [
+            "-[FTDefaultSessionReplayBridge telemetryDebug:]",
+            "-[FTDefaultSessionReplayBridge telemetryError:]",
+            "-[FTDefaultSessionReplayBridge telemetryError:]"
+        ])
+    }
+
+    func testTelemetryHonorsSDKLogSwitch() {
+        let marker = UUID().uuidString
+        let controlMessage = "[Flutter Session Replay][control] \(marker)-control"
+        let received = expectation(description: "SDK log queue reached control message")
+        let logger = ReplayLogCapture(marker: marker) { message in
+            if message.message == controlMessage { received.fulfill() }
+        }
+        let wasEnabled = FTLog.isLoggerEnabled()
+        defer {
+            FTLog.sharedInstance().shutDown()
+            FTLog.enable(wasEnabled)
+        }
+        FTLog.add(logger)
+        let bridge = FTDefaultSessionReplayBridge()
+
+        FTLog.enable(false)
+        bridge.telemetryDebug(["id": "disabled", "message": "\(marker)-debug"])
+        bridge.telemetryError(["kind": "disabled", "message": "\(marker)-error"])
+        FTLog.enable(true)
+        // The control message follows earlier submissions on the SDK's serial log queue.
+        bridge.telemetryDebug(["id": "control", "message": "\(marker)-control"])
+
+        wait(for: [received], timeout: 1)
+        XCTAssertEqual(logger.messages.map { $0.message }, [controlMessage])
+    }
+
     func testNativeNormalSampleStateIsForwarded() {
         let bridge = makeSessionReplayBridge()
 
@@ -170,5 +232,33 @@ final class FTSessionReplayBridgeTests: XCTestCase {
             ],
             sync: true
         )
+    }
+}
+
+private final class ReplayLogCapture: FTAbstractLogger {
+    private let marker: String
+    private let onMessage: (FTLogMessage) -> Void
+    private let lock = NSLock()
+    private var captured: [FTLogMessage] = []
+
+    init(marker: String, onMessage: @escaping (FTLogMessage) -> Void) {
+        self.marker = marker
+        self.onMessage = onMessage
+        super.init()
+        loggerQueue = DispatchQueue(label: "test.flutter.replay.log.\(marker)")
+    }
+
+    var messages: [FTLogMessage] {
+        lock.lock()
+        defer { lock.unlock() }
+        return captured
+    }
+
+    override func log(message: FTLogMessage) {
+        guard message.message.contains(marker) else { return }
+        lock.lock()
+        captured.append(message)
+        lock.unlock()
+        onMessage(message)
     }
 }
