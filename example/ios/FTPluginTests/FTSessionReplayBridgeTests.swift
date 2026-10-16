@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import ObjectiveC
 #if canImport(ft_session_replay_flutter_bridge)
 @testable import ft_session_replay_flutter_bridge
 #else
@@ -14,6 +15,60 @@ import XCTest
 @testable import GuanceSDK
 
 final class FTSessionReplayBridgeTests: XCTestCase {
+    func testImageSaveDelegatesToSDKWithoutCurrentViewContext() throws {
+        let probe = ImageResourceProbe()
+        try withImageResourceProbe(probe) {
+            let result = FTDefaultSessionReplayBridge().saveImageResource(imagePayload)
+            XCTAssertEqual(result as? String, "image-resource-id")
+            XCTAssertEqual(probe.calls, ["encode", "save"])
+            XCTAssertEqual(probe.savedData, probe.encodedData)
+            XCTAssertEqual(probe.savedMimeType, "image/png")
+            XCTAssertEqual(probe.encodedRGBA, Data([255, 0, 0, 255]))
+            XCTAssertEqual(probe.encodedWidth, 1)
+            XCTAssertEqual(probe.encodedHeight, 1)
+        }
+    }
+
+    func testImageSaveDoesNotReadCurrentViewContext() throws {
+        let probe = ImageResourceProbe()
+        probe.context = ["applicationID": "app", "sessionID": "session", "viewID": "view"]
+        try withImageResourceProbe(probe) {
+            let result = FTDefaultSessionReplayBridge().saveImageResource(imagePayload)
+            XCTAssertEqual(result as? String, "image-resource-id")
+            XCTAssertEqual(probe.calls, ["encode", "save"])
+        }
+    }
+
+    func testImageEncodingFailureSkipsSaving() throws {
+        let probe = ImageResourceProbe()
+        probe.encodedData = nil
+        try withImageResourceProbe(probe) {
+            XCTAssertNil(FTDefaultSessionReplayBridge().saveImageResource(imagePayload))
+            XCTAssertEqual(probe.calls, ["encode"])
+        }
+    }
+
+    func testImageSavePreservesSDKRejection() throws {
+        let probe = ImageResourceProbe()
+        probe.resourceID = nil
+        try withImageResourceProbe(probe) {
+            XCTAssertNil(FTDefaultSessionReplayBridge().saveImageResource(imagePayload))
+            XCTAssertEqual(probe.calls, ["encode", "save"])
+        }
+    }
+
+    func testMissingImageParametersSkipAllResourceWork() throws {
+        let probe = ImageResourceProbe()
+        try withImageResourceProbe(probe) {
+            for key in ["bytes", "width", "height"] {
+                var payload = imagePayload
+                payload.removeValue(forKey: key)
+                XCTAssertNil(FTDefaultSessionReplayBridge().saveImageResource(payload))
+            }
+            XCTAssertEqual(probe.calls, [])
+        }
+    }
+
     func testTelemetryPreservesSDKLogLevelsAndMetadata() {
         let marker = UUID().uuidString
         let received = expectation(description: "SDK replay telemetry")
@@ -214,6 +269,50 @@ final class FTSessionReplayBridgeTests: XCTestCase {
         )
     }
 
+    private var imagePayload: [String: Any] {
+        ["bytes": Data([255, 0, 0, 255]), "width": 1, "height": 1]
+    }
+
+    private func withImageResourceProbe(_ probe: ImageResourceProbe, body: () -> Void) throws {
+        let replayClass: AnyClass = try XCTUnwrap(NSClassFromString("FTRumSessionReplay"))
+        var replacements: [(Method, IMP, IMP)] = []
+        defer {
+            for (method, original, replacement) in replacements.reversed() {
+                method_setImplementation(method, original)
+                imp_removeBlock(replacement)
+            }
+        }
+
+        func replace(_ target: AnyClass, _ selector: String, block: Any) throws {
+            let method = try XCTUnwrap(class_getInstanceMethod(target, NSSelectorFromString(selector)))
+            let replacement = imp_implementationWithBlock(block)
+            let original = method_setImplementation(method, replacement)
+            replacements.append((method, original, replacement))
+        }
+
+        let context: @convention(block) (AnyObject) -> NSDictionary? = { _ in
+            probe.calls.append("context")
+            return probe.context as NSDictionary?
+        }
+        let encode: @convention(block) (AnyObject, NSData, Int, Int) -> NSData? = { _, data, width, height in
+            probe.calls.append("encode")
+            probe.encodedRGBA = data as Data
+            probe.encodedWidth = width
+            probe.encodedHeight = height
+            return probe.encodedData as NSData?
+        }
+        let save: @convention(block) (AnyObject, NSData, NSString) -> NSString? = { _, data, mimeType in
+            probe.calls.append("save")
+            probe.savedData = data as Data
+            probe.savedMimeType = mimeType as String
+            return probe.resourceID as NSString?
+        }
+        try replace(replayClass, "currentExternalRUMContext", block: context)
+        try replace(FTDefaultSessionReplayBridge.self, "pngDataFromRGBAData:width:height:", block: encode)
+        try replace(replayClass, "saveExternalImageResourceData:mimeType:", block: save)
+        body()
+    }
+
     private func makeSessionReplayBridge() -> FTDefaultSessionReplayBridge {
         let bridge = FTDefaultSessionReplayBridge()
         postNativeSampleState(sampled: false, sampledForErrorReplay: false)
@@ -233,6 +332,18 @@ final class FTSessionReplayBridgeTests: XCTestCase {
             sync: true
         )
     }
+}
+
+private final class ImageResourceProbe {
+    var calls: [String] = []
+    var context: [String: Any]?
+    var encodedData: Data? = Data([0x89, 0x50, 0x4e, 0x47])
+    var resourceID: String? = "image-resource-id"
+    var encodedRGBA: Data?
+    var encodedWidth: Int?
+    var encodedHeight: Int?
+    var savedData: Data?
+    var savedMimeType: String?
 }
 
 private final class ReplayLogCapture: FTAbstractLogger {

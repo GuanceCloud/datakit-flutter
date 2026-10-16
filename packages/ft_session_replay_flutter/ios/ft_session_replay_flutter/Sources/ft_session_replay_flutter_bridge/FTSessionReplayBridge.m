@@ -189,9 +189,6 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
         return nil;
     }
     FTRumSessionReplay *replay = [FTRumSessionReplay sharedInstance];
-    if (![replay currentExternalRUMContext]) {
-        return nil;
-    }
     return [replay saveExternalImageResourceData:pngData mimeType:@"image/png"];
 }
 
