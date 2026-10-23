@@ -16,7 +16,7 @@ Plugin based on Guance Cloud iOS Android
   s.source_files = 'ft_mobile_agent_flutter/Sources/**/*.{h,m,swift}'
   s.public_header_files = 'ft_mobile_agent_flutter/Sources/ft_mobile_agent_flutter/include/**/*.h'
   s.dependency 'Flutter'
-  s.dependency 'GuanceSDK', '1.6.8-alpha.10'
+  s.dependency 'GuanceSDK', '1.6.8'
   s.ios.deployment_target = '15.0'
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
