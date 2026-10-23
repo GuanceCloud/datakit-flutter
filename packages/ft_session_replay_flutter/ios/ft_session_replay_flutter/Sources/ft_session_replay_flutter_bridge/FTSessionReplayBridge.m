@@ -1,12 +1,19 @@
-#import "FTSessionReplayBridge.h"
+#import "./include/ft_session_replay_flutter_bridge/FTSessionReplayBridge.h"
 #import <Flutter/Flutter.h>
 #import <UIKit/UIKit.h>
+#if SWIFT_PACKAGE
+@import GuanceSDK;
+@import GuanceSessionReplay;
+#import <FTConstants.h>
+#else
 #import <GuanceSDK/FTConstants.h>
 #import <GuanceSDK/FTInnerLog.h>
 #import <GuanceSDK/FTMessageReceiver.h>
 #import <GuanceSDK/FTModuleManager.h>
 #import <GuanceSDK/FTRumSessionReplay.h>
+#import <GuanceSDK/FTRumSessionReplay+ExternalRecorder.h>
 #import <GuanceSDK/FTSessionReplayConfig.h>
+#endif
 
 static NSObject *FTFlutterSessionReplayInitializationLock(void) {
     static NSObject *lock;
@@ -124,7 +131,10 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
 
 - (void)setHasReplay:(NSDictionary<NSString *, id> *)context {
     NSNumber *hasReplay = [self numberForKey:@"hasReplay" inContext:context] ?: @(YES);
-    [[FTRumSessionReplay sharedInstance] setExternalHasReplay:hasReplay.boolValue];
+    NSString *viewID = [self stringForKey:@"viewId" inContext:context];
+    if (viewID.length > 0) {
+        [[FTRumSessionReplay sharedInstance] setExternalHasReplay:hasReplay.boolValue];
+    }
 }
 
 - (void)setRecordCount:(NSDictionary<NSString *, id> *)context {
@@ -133,8 +143,7 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
     if (viewID.length == 0 || !count) {
         return;
     }
-    [[FTRumSessionReplay sharedInstance] setExternalRecordCountForViewID:viewID
-                                                                  count:count.unsignedIntegerValue];
+    [[FTRumSessionReplay sharedInstance] updateExternalRecordCount:count.unsignedIntegerValue viewID:viewID];
 }
 
 - (void)writeSegment:(NSDictionary<NSString *, id> *)context {
@@ -144,7 +153,8 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
     if (normalizedSegment.length == 0 || viewID.length == 0) {
         return;
     }
-    [[FTRumSessionReplay sharedInstance] writeExternalSegment:normalizedSegment viewID:viewID];
+    FTRumSessionReplay *replay = [FTRumSessionReplay sharedInstance];
+    [replay writeExternalSegment:normalizedSegment viewID:viewID];
 }
 
 - (void)telemetryDebug:(NSDictionary<NSString *, id> *)context {
@@ -178,11 +188,9 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
         FTInnerLogError(@"[Flutter Session Replay] Failed to encode image resource.");
         return nil;
     }
-    return [[FTRumSessionReplay sharedInstance] saveExternalImageResourceData:pngData
-                                                                     mimeType:@"image/png"];
+    FTRumSessionReplay *replay = [FTRumSessionReplay sharedInstance];
+    return [replay saveExternalImageResourceData:pngData mimeType:@"image/png"];
 }
-
-#pragma mark - FTMessageReceiver
 
 - (void)receive:(NSString *)key message:(NSDictionary *)message {
     if (![key isEqualToString:FTMessageKeySessionHasReplay]) {

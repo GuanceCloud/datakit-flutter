@@ -1,6 +1,8 @@
 import Flutter
 import UIKit
-import GuanceSDK
+#if SWIFT_PACKAGE
+import ft_session_replay_flutter_bridge
+#endif
 
 public class FTSessionReplayFlutterPlugin: NSObject, FlutterPlugin {
     private var channel: FlutterMethodChannel?
