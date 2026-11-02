@@ -162,13 +162,17 @@ class FTSessionReplayFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHand
         val imagePrivacy: Number? = call.argument<Number>(KEY_IMAGE_PRIVACY)
         val enableLinkRUMKeys: List<String>? = call.argument(KEY_ENABLE_LINK_RUM_KEYS)
 
-        if (sampleRate != null) {
-            sessionReplayConfig.setSampleRate(sampleRate.toFloat())
+        val percentage: Number? = call.argument("sessionReplaySamplingRate")
+        val errorPercentage: Number? = call.argument("sessionReplayOnErrorSamplingRate")
+        if (percentage != null) {
+            sessionReplayConfig.setSessionReplaySamplingRate(percentage.toFloat())
+        } else if (sampleRate != null) {
+            sessionReplayConfig.setSessionReplaySamplingRate(sampleRate.toFloat() * 100)
         }
-        if (sessionReplayOnErrorSampleRate != null) {
-            sessionReplayConfig.setSessionReplayOnErrorSampleRate(
-                sessionReplayOnErrorSampleRate.toFloat()
-            )
+        if (errorPercentage != null) {
+            sessionReplayConfig.setSessionReplayOnErrorSamplingRate(errorPercentage.toFloat())
+        } else if (sessionReplayOnErrorSampleRate != null) {
+            sessionReplayConfig.setSessionReplayOnErrorSamplingRate(sessionReplayOnErrorSampleRate.toFloat() * 100)
         }
         if (touchPrivacy != null) {
             val value = TouchPrivacy.values().getOrNull(touchPrivacy.toInt())

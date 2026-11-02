@@ -65,13 +65,19 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
 - (void)config:(NSDictionary<NSString *, id> *)context {
     FTSessionReplayConfig *config = [[FTSessionReplayConfig alloc] init];
 
-    NSNumber *sampleRate = [self numberForKey:@"sampleRate" inContext:context];
-    if (sampleRate) {
-        config.sampleRate = (int)(sampleRate.doubleValue * 100);
+    NSNumber *sessionReplaySamplingRate = [self numberForKey:@"sessionReplaySamplingRate" inContext:context];
+    NSNumber *sampleRateLegacy = [self numberForKey:@"sampleRate" inContext:context];
+    if (sessionReplaySamplingRate) {
+        config.sessionReplaySamplingRate = sessionReplaySamplingRate.floatValue;
+    } else if (sampleRateLegacy) {
+        config.sessionReplaySamplingRate = sampleRateLegacy.floatValue * 100;
     }
-    NSNumber *onErrorSampleRate = [self numberForKey:@"sessionReplayOnErrorSampleRate" inContext:context];
-    if (onErrorSampleRate) {
-        config.sessionReplayOnErrorSampleRate = (int)(onErrorSampleRate.doubleValue * 100);
+    NSNumber *sessionReplayOnErrorSamplingRate = [self numberForKey:@"sessionReplayOnErrorSamplingRate" inContext:context];
+    NSNumber *sessionReplayOnErrorSampleRateLegacy = [self numberForKey:@"sessionReplayOnErrorSampleRate" inContext:context];
+    if (sessionReplayOnErrorSamplingRate) {
+        config.sessionReplayOnErrorSamplingRate = sessionReplayOnErrorSamplingRate.floatValue;
+    } else if (sessionReplayOnErrorSampleRateLegacy) {
+        config.sessionReplayOnErrorSamplingRate = sessionReplayOnErrorSampleRateLegacy.floatValue * 100;
     }
 
     NSNumber *touchPrivacy = [self numberForKey:@"touchPrivacy" inContext:context];

@@ -12,19 +12,30 @@ typedef ImagePrivacyLevel = FTImagePrivacyLevel;
 class FTSessionReplayConfig {
   FTSessionReplayConfig({
     this.sampleRate,
+    this.sessionReplaySamplingRate,
     this.sessionReplayOnErrorSampleRate,
+    this.sessionReplayOnErrorSamplingRate,
     this.touchPrivacy = FTTouchPrivacyLevel.hide,
     this.textAndInputPrivacy = FTTextAndInputPrivacyLevel.maskAll,
     this.imagePrivacy = FTImagePrivacyLevel.maskAll,
     this.enableLinkRUMKeys,
     this.enableSwiftUI = false,
-  })  : assert(sampleRate == null || (sampleRate >= 0 && sampleRate <= 1)),
-        assert(sessionReplayOnErrorSampleRate == null ||
+  })  : assert(sessionReplaySamplingRate != null ||
+            sampleRate == null ||
+            (sampleRate >= 0 && sampleRate <= 1)),
+        assert(sessionReplayOnErrorSamplingRate != null ||
+            sessionReplayOnErrorSampleRate == null ||
             (sessionReplayOnErrorSampleRate >= 0 &&
                 sessionReplayOnErrorSampleRate <= 1));
 
   /// Sampling rate in range [0, 1]. Defaults to 1.0.
   final double? sampleRate;
+
+  /// Sampling percentage in [0, 100]; takes precedence over sampleRate.
+  final double? sessionReplaySamplingRate;
+
+  /// Error replay percentage in [0, 100]; takes precedence over the legacy field.
+  final double? sessionReplayOnErrorSamplingRate;
 
   /// Error-session replay sampling rate in range [0, 1]. Defaults to 0.0.
   final double? sessionReplayOnErrorSampleRate;
@@ -42,7 +53,20 @@ class FTSessionReplayConfig {
   final bool enableSwiftUI;
 
   Map<String, dynamic> toMap() {
+    for (final value in [
+      sessionReplaySamplingRate,
+      sessionReplayOnErrorSamplingRate
+    ]) {
+      if (value != null && (!value.isFinite || value < 0 || value > 100)) {
+        throw ArgumentError.value(value, 'samplingPercentage',
+            'must be finite and between 0 and 100');
+      }
+    }
     return <String, dynamic>{
+      if (sessionReplaySamplingRate != null)
+        'sessionReplaySamplingRate': sessionReplaySamplingRate,
+      if (sessionReplayOnErrorSamplingRate != null)
+        'sessionReplayOnErrorSamplingRate': sessionReplayOnErrorSamplingRate,
       'sampleRate': sampleRate,
       'sessionReplayOnErrorSampleRate': sessionReplayOnErrorSampleRate,
       'touchPrivacy': touchPrivacy.index,

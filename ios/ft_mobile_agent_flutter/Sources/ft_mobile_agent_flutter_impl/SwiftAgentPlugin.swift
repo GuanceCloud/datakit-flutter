@@ -99,11 +99,13 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 config = FTSDKConfig(datakitUrl: datakitUrl)
             } else if let datawayUrl = datawayUrl, let cliToken = cliToken{
                 config = FTSDKConfig(datawayUrl: datawayUrl, clientToken: cliToken)
-            }else {
-                result(nil)
-                return
+            } else {
+                config = FTSDKConfig()
             }
-            
+
+            if let hosts = context["allowWebViewHost"] as? [String] {
+                config.allowWebViewHost = hosts
+            }
             if let debug = context["debug"] as? Bool {
                 config.enableSDKDebugLog = debug
             }
@@ -264,12 +266,17 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_LOG_CONFIG:
 
             let logConfig = FTLoggerConfig()
+            if let enabled = context["enableWebViewLog"] as? Bool {
+                logConfig.enableWebViewLog = enabled
+            }
             if let logCacheDiscardType = context["logCacheDiscard"] as? NSNumber {
                 logConfig.discardType = FTLogCacheDiscard(rawValue: logCacheDiscardType.intValue) ?? .discard
             }
 
-            if let sampleRate = context["sampleRate"] as? NSNumber {
-                logConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
+            if let percentage = context["logSamplingRate"] as? NSNumber {
+                logConfig.logSamplingRate = percentage.floatValue
+            } else if let probability = context["sampleRate"] as? NSNumber {
+                logConfig.logSamplingRate = probability.floatValue * 100
             }
             if let logTypeArr = context["logType"] as? [Any] {
                 logConfig.logLevelFilter = logTypeArr
@@ -310,8 +317,10 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
         case SwiftAgentPlugin.METHOD_TRACE_CONFIG:
             let traceConfig = FTTraceConfig()
-            if let sampleRate = context["sampleRate"] as? NSNumber {
-                traceConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
+            if let percentage = context["traceSamplingRate"] as? NSNumber {
+                traceConfig.traceSamplingRate = percentage.floatValue
+            } else if let probability = context["sampleRate"] as? NSNumber {
+                traceConfig.traceSamplingRate = probability.floatValue * 100
             }
             if let enableLinkRUMData = context["enableLinkRUMData"] as? Bool {
                 traceConfig.enableLinkRumData = enableLinkRUMData
@@ -340,11 +349,15 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_CONFIG:
             if let rumAppId = context["rumAppId"] as? String {
                 let rumConfig = FTRumConfig(appid: rumAppId)
-                if let sampleRate = context["sampleRate"] as? NSNumber {
-                    rumConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
+                if let percentage = context["sessionSamplingRate"] as? NSNumber {
+                    rumConfig.sessionSamplingRate = percentage.floatValue
+                } else if let probability = context["sampleRate"] as? NSNumber {
+                    rumConfig.sessionSamplingRate = probability.floatValue * 100
                 }
-                if let sessionOnErrorSampleRate = context["sessionOnErrorSampleRate"] as? NSNumber {
-                    rumConfig.sessionOnErrorSampleRate = Int32(sessionOnErrorSampleRate.doubleValue * 100)
+                if let percentage = context["sessionOnErrorSamplingRate"] as? NSNumber {
+                    rumConfig.sessionOnErrorSamplingRate = percentage.floatValue
+                } else if let probability = context["sessionOnErrorSampleRate"] as? NSNumber {
+                    rumConfig.sessionOnErrorSamplingRate = probability.floatValue * 100
                 }
                 if let enableUserAction = context["enableUserAction"] as? Bool {
                     rumConfig.enableTraceUserAction = enableUserAction
@@ -379,6 +392,13 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
                 if let deviceMetricsMonitorType = context["deviceMetricsMonitorType"] as? NSNumber {
                     rumConfig.deviceMetricsMonitorType = FTDeviceMetricsMonitorType(rawValue:deviceMetricsMonitorType.uintValue)
+                }
+                if let metrics = context["deviceMetricsMonitorTypes"] as? [String] {
+                    var raw: UInt = 0
+                    if metrics.contains("memory") { raw |= FTDeviceMetricsMonitorType.memory.rawValue }
+                    if metrics.contains("cpu") { raw |= FTDeviceMetricsMonitorType.cpu.rawValue }
+                    if metrics.contains("fps") { raw |= FTDeviceMetricsMonitorType.fps.rawValue }
+                    rumConfig.deviceMetricsMonitorType = FTDeviceMetricsMonitorType(rawValue: raw)
                 }
                 if let detectFrequency = context["detectFrequency"] as? NSNumber {
                     if  let monitorFrequency = FTMonitorFrequency(rawValue: detectFrequency.uintValue) {
@@ -630,7 +650,14 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         return true
     }
 
-    private func applyRemoteConfigOverride(model: FTRemoteConfigModel, override: [String: Any]) {
+    func applyRemoteConfigOverride(model: FTRemoteConfigModel, override: [String: Any]) {
+        if let value = override["logEnableWebViewLog"] as? Bool { model.logEnableWebViewLog = NSNumber(value: value) }
+        if let value = override["sessionReplayOnErrorSamplingRate"] as? NSNumber { model.sessionReplayOnErrorSamplingRate = value }
+        if let value = override["sessionReplaySamplingRate"] as? NSNumber { model.sessionReplaySamplingRate = value }
+        if let value = override["logSamplingRate"] as? NSNumber { model.logSamplingRate = value }
+        if let value = override["traceSamplingRate"] as? NSNumber { model.traceSamplingRate = value }
+        if let value = override["sessionOnErrorSamplingRate"] as? NSNumber { model.sessionOnErrorSamplingRate = value }
+        if let value = override["sessionSamplingRate"] as? NSNumber { model.sessionSamplingRate = value }
         if let value = override["env"] as? String { model.env = value }
         if let value = override["serviceName"] as? String { model.serviceName = value }
         if let value = override["autoSync"] as? Bool { model.autoSync = NSNumber(value: value) }

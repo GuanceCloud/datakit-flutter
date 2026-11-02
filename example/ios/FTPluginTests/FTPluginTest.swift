@@ -117,6 +117,82 @@ final class FTPluginTest: XCTestCase {
         XCTAssertEqual(config.appid, "app_id")
     }
 
+    func testEndpointlessInitializationAndSharedHosts() throws {
+        let event = try configure(SwiftAgentPlugin.METHOD_CONFIG,
+                                  ["autoSync": false, "allowWebViewHost": []])
+        guard case let .base(_, config) = event else { return XCTFail("Expected base") }
+        XCTAssertEqual(config.datakitUrl, "")
+        XCTAssertEqual(config.datawayUrl, "")
+        XCTAssertEqual(config.allowWebViewHost, [])
+    }
+
+    func testFractionalSamplingAndNewFieldPrecedence() throws {
+        sdkInit()
+        let log = try configure(SwiftAgentPlugin.METHOD_LOG_CONFIG,
+            ["sampleRate": 0.9, "logSamplingRate": 12.5, "enableWebViewLog": true])
+        guard case let .log(_, logConfig) = log else { return XCTFail("Expected log") }
+        XCTAssertEqual(logConfig.logSamplingRate, 12.5)
+        XCTAssertTrue(logConfig.enableWebViewLog)
+        let trace = try configure(SwiftAgentPlugin.METHOD_TRACE_CONFIG,
+            ["sampleRate": 0.9, "traceSamplingRate": 0])
+        guard case let .trace(_, traceConfig) = trace else { return XCTFail("Expected trace") }
+        XCTAssertEqual(traceConfig.traceSamplingRate, 0)
+        let rum = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "sampleRate": 0.9, "sessionSamplingRate": 12.5,
+             "sessionOnErrorSampleRate": 0.9, "sessionOnErrorSamplingRate": 0])
+        guard case let .rum(_, rumConfig) = rum else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(rumConfig.sessionSamplingRate, 12.5)
+        XCTAssertEqual(rumConfig.sessionOnErrorSamplingRate, 0)
+    }
+
+    func testLegacyFractionalProbabilityDoesNotTruncate() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "sampleRate": 0.125,
+             "sessionOnErrorSampleRate": 0.005])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(config.sessionSamplingRate, 12.5)
+        XCTAssertEqual(config.sessionOnErrorSamplingRate, 0.5)
+    }
+
+    func testTypedDeviceMetricsOverrideLegacyMask() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "deviceMetricsMonitorType": 16,
+             "deviceMetricsMonitorTypes": ["memory", "cpu"]])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(config.deviceMetricsMonitorType.rawValue, 12)
+    }
+
+    func testNativeFirstBaseHostsWinOverLegacyFlutterRumHosts() throws {
+        let base = FTSDKConfig()
+        base.autoSync = false
+        base.allowWebViewHost = []
+        FTSDKAgent.start(withConfigOptions: base)
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "allowWebViewHost": ["legacy.example.com"]])
+        let hosts = FTSDKAgent.sharedInstance().perform(
+            NSSelectorFromString("effectiveAllowWebViewHost"))?.takeUnretainedValue() as? [String]
+        XCTAssertEqual(hosts, [])
+    }
+
+    func testRemotePercentageAndWebViewLogOverrides() {
+        let model = FTRemoteConfigModel()
+        SwiftAgentPlugin().applyRemoteConfigOverride(model: model, override: [
+            "sessionSamplingRate": 12.5, "sessionOnErrorSamplingRate": 0,
+            "traceSamplingRate": 0.5, "logSamplingRate": 25.5,
+            "sessionReplaySamplingRate": 12.5, "sessionReplayOnErrorSamplingRate": 0,
+            "logEnableWebViewLog": true
+        ])
+        XCTAssertEqual(model.sessionSamplingRate, 12.5)
+        XCTAssertEqual(model.sessionOnErrorSamplingRate, 0)
+        XCTAssertEqual(model.traceSamplingRate, 0.5)
+        XCTAssertEqual(model.logSamplingRate, 25.5)
+        XCTAssertEqual(model.sessionReplaySamplingRate, 12.5)
+        XCTAssertEqual(model.sessionReplayOnErrorSamplingRate, 0)
+        XCTAssertEqual(model.logEnableWebViewLog, true)
+    }
+
     func testConfigurationCallbackIsNilWhenFTTestIsLinked() {
         let plugin = SwiftAgentPlugin()
         let calls: [(String, [String: Any])] = [
@@ -140,8 +216,6 @@ final class FTPluginTest: XCTestCase {
         var observationCount = 0
         let plugin = SwiftAgentPlugin(configurationObserver: { _ in observationCount += 1 })
         let calls: [(String, [String: Any])] = [
-            (SwiftAgentPlugin.METHOD_CONFIG, [:]),
-            (SwiftAgentPlugin.METHOD_CONFIG, ["datakitUrl": NSNull()]),
             (SwiftAgentPlugin.METHOD_RUM_CONFIG, [:]),
             (SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": NSNull()])
         ]

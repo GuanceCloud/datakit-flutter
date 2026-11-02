@@ -7,7 +7,11 @@ import 'package:ft_mobile_agent_flutter/ft_http_override_config.dart';
 import 'package:ft_mobile_agent_flutter/ft_rum_long_task_observer.dart';
 
 import 'const.dart';
+import 'src/ft_sampling.dart';
 import 'ft_mobile_agent_flutter.dart' show FTMobileFlutter;
+
+/// Device metrics selected for native RUM Views. Battery is Android-only.
+enum FTDeviceMetric { battery, memory, cpu, fps }
 
 class FTRUMManager {
   static final FTRUMManager _singleton = FTRUMManager._internal();
@@ -47,7 +51,9 @@ class FTRUMManager {
       {String? androidAppId,
       String? iOSAppId,
       double? sampleRate,
+      double? sessionSamplingRate,
       double? sessionOnErrorSampleRate,
+      double? sessionOnErrorSamplingRate,
       bool enableUserResource = false,
       bool enableWebSocketResource = false,
       bool? enableNativeUserAction,
@@ -63,6 +69,7 @@ class FTRUMManager {
       bool? enableTrackNativeCrash,
       int? errorMonitorType,
       int? deviceMetricsMonitorType,
+      List<FTDeviceMetric>? deviceMetricsMonitorTypes,
       DetectFrequency? detectFrequency,
       Map<String, String>? globalContext,
       int? rumCacheLimitCount,
@@ -72,7 +79,18 @@ class FTRUMManager {
       List<String>? allowWebViewHost,
       bool? enableResourceHostIP,
       IOSCrashMonitoringType? iosCrashMonitoringType}) async {
+    validateSamplingPercentage('sessionSamplingRate', sessionSamplingRate);
+    validateSamplingPercentage(
+        'sessionOnErrorSamplingRate', sessionOnErrorSamplingRate);
     Map<String, dynamic> map = {};
+    if (sessionSamplingRate != null)
+      map['sessionSamplingRate'] = sessionSamplingRate;
+    if (sessionOnErrorSamplingRate != null)
+      map['sessionOnErrorSamplingRate'] = sessionOnErrorSamplingRate;
+    if (deviceMetricsMonitorTypes != null) {
+      map['deviceMetricsMonitorTypes'] =
+          deviceMetricsMonitorTypes.map((e) => e.name).toList();
+    }
     if (Platform.isAndroid) {
       map["rumAppId"] = androidAppId;
     } else if (Platform.isIOS) {

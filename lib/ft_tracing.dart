@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ft_mobile_agent_flutter/ft_http_override_config.dart';
 
 import 'const.dart';
+import 'src/ft_sampling.dart';
 
 class FTTracer {
   static final FTTracer _singleton = FTTracer._internal();
@@ -20,11 +21,14 @@ class FTTracer {
   /// [enableNativeAutoTrace] Whether to enable native network automatic tracing iOS NSURLSession, Android OKhttp
   Future<void> setConfig(
       {double? sampleRate,
+      double? traceSamplingRate,
       TraceType? traceType,
       bool? enableLinkRUMData,
       bool? enableNativeAutoTrace,
       bool enableAutoTrace = false}) async {
+    validateSamplingPercentage('traceSamplingRate', traceSamplingRate);
     var map = Map<String, dynamic>();
+    if (traceSamplingRate != null) map['traceSamplingRate'] = traceSamplingRate;
     map["sampleRate"] = sampleRate;
     map["traceType"] = traceType?.index;
     map["enableLinkRUMData"] = enableLinkRUMData;

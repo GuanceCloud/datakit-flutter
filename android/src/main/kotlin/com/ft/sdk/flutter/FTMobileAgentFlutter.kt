@@ -10,6 +10,7 @@ import com.ft.sdk.CacheDiscard
 import com.ft.sdk.DBCacheDiscard
 import com.ft.sdk.DataModifier
 import com.ft.sdk.DetectFrequency
+import com.ft.sdk.DeviceMetricsMonitorType
 import com.ft.sdk.FTLogger
 import com.ft.sdk.FTLoggerConfig
 import com.ft.sdk.FTRUMConfig
@@ -271,11 +272,13 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 )
                 remoteConfigOverrideRules = call.argument(KEY_REMOTE_CONFIG_OVERRIDE_RULES)
 
-                val sdkConfig =
-                    if (datakitUrl != null) FTSDKConfig.builder(datakitUrl) else FTSDKConfig.builder(
-                        datawayUrl,
-                        cliToken
-                    )
+                val sdkConfig = when {
+                    !datakitUrl.isNullOrEmpty() -> FTSDKConfig.builder(datakitUrl)
+                    !datawayUrl.isNullOrEmpty() && !cliToken.isNullOrEmpty() -> FTSDKConfig.builder(datawayUrl, cliToken)
+                    else -> FTSDKConfig.builder()
+                }
+                val baseHosts: List<String>? = call.argument(KEY_ALLOW_WEBVIEW_HOST)
+                if (baseHosts != null) sdkConfig.setAllowWebViewHost(baseHosts.toTypedArray())
 
                 sdkConfig.setEnv(envType).setDbCacheDiscard(dbCacheDiscard)
 
@@ -504,12 +507,18 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
 
                 val rumConfig = FTRUMConfig().setRumAppId(rumAppId)
                     .setRumCacheDiscardStrategy(rumCacheDiscard)
-                if (sampleRate != null) {
-                    rumConfig.samplingRate = sampleRate.toFloat()
+                val sessionSamplingRate: Number? = call.argument("sessionSamplingRate")
+                if (sessionSamplingRate != null) {
+                    rumConfig.setSessionSamplingRate(sessionSamplingRate.toFloat())
+                } else if (sampleRate != null) {
+                    rumConfig.setSessionSamplingRate((sampleRate * 100).toFloat())
                 }
 
-                if (sessionOnErrorSampleRate != null) {
-                    rumConfig.sessionErrorSampleRate = sessionOnErrorSampleRate.toFloat()
+                val sessionOnErrorSamplingRate: Number? = call.argument("sessionOnErrorSamplingRate")
+                if (sessionOnErrorSamplingRate != null) {
+                    rumConfig.setSessionOnErrorSamplingRate(sessionOnErrorSamplingRate.toFloat())
+                } else if (sessionOnErrorSampleRate != null) {
+                    rumConfig.setSessionOnErrorSamplingRate((sessionOnErrorSampleRate * 100).toFloat())
                 }
 
                 if (enableUserAction != null) {
@@ -564,6 +573,12 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                     }
                 }
 
+                val metricNames: List<String>? = call.argument("deviceMetricsMonitorTypes")
+                if (metricNames != null) {
+                    val types = metricNames.map { DeviceMetricsMonitorType.valueOf(it.uppercase(java.util.Locale.ROOT)) }.toTypedArray()
+                    val frequency = DetectFrequency.values()[detectFrequency?.toInt() ?: 0]
+                    rumConfig.setDeviceMetricsMonitorTypes(frequency, *types)
+                }
                 globalContext?.forEach {
                     rumConfig.addGlobalContext(it.key, it.value)
                 }
@@ -577,7 +592,8 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 }
 
                 if (allowWebViewHost != null) {
-                    FTSdk.get()?.baseConfig?.setAllowWebViewHost(allowWebViewHost.toTypedArray())
+                    // Preserve legacy ownership; native resolves remote > base > legacy RUM.
+                    rumConfig.setAllowWebViewHost(allowWebViewHost.toTypedArray())
                 }
 
                 if (enableResourceHostIP != null) {
@@ -812,9 +828,13 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
 
                 val logConfig = FTLoggerConfig()
                     .setLogCacheDiscardStrategy(logCacheDiscard)
+                call.argument<Boolean>("enableWebViewLog")?.let { logConfig.setEnableWebViewLog(it) }
 
-                if (sampleRate != null) {
-                    logConfig.samplingRate = sampleRate.toFloat()
+                val logSamplingRate: Number? = call.argument("logSamplingRate")
+                if (logSamplingRate != null) {
+                    logConfig.setLogSamplingRate(logSamplingRate.toFloat())
+                } else if (sampleRate != null) {
+                    logConfig.setLogSamplingRate((sampleRate * 100).toFloat())
                 }
 
                 if (logTypeArr != null) {
@@ -898,8 +918,11 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 val enableAutoTrace = call.argument<Boolean>(KEY_ENABLE_NATIVE_AUTO_TRACE)
 
                 val traceConfig = FTTraceConfig()
-                if (sampleRate != null) {
-                    traceConfig.samplingRate = sampleRate.toFloat()
+                val traceSamplingRate: Number? = call.argument("traceSamplingRate")
+                if (traceSamplingRate != null) {
+                    traceConfig.setTraceSamplingRate(traceSamplingRate.toFloat())
+                } else if (sampleRate != null) {
+                    traceConfig.setTraceSamplingRate((sampleRate * 100).toFloat())
                 }
 
                 if (traceType != null) {
@@ -1141,7 +1164,15 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         return true
     }
 
-    private fun applyRemoteConfigOverride(configBean: RemoteConfigBean, override: Map<*, *>) {
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    fun applyRemoteConfigOverride(configBean: RemoteConfigBean, override: Map<*, *>) {
+        (override["logEnableWebViewLog"] as? Boolean)?.let { configBean.setLogEnableWebViewLog(it) }
+        (override["sessionReplayOnErrorSamplingRate"] as? Number)?.let { configBean.setSessionReplayOnErrorSamplingRate(it.toFloat()) }
+        (override["sessionReplaySamplingRate"] as? Number)?.let { configBean.setSessionReplaySamplingRate(it.toFloat()) }
+        (override["logSamplingRate"] as? Number)?.let { configBean.setLogSamplingRate(it.toFloat()) }
+        (override["traceSamplingRate"] as? Number)?.let { configBean.setTraceSamplingRate(it.toFloat()) }
+        (override["sessionOnErrorSamplingRate"] as? Number)?.let { configBean.setSessionOnErrorSamplingRate(it.toFloat()) }
+        (override["sessionSamplingRate"] as? Number)?.let { configBean.setSessionSamplingRate(it.toFloat()) }
         (override["env"] as? String)?.let { configBean.setEnv(it) }
         (override["serviceName"] as? String)?.let { configBean.setServiceName(it) }
         (override["autoSync"] as? Boolean)?.let { configBean.setAutoSync(it) }

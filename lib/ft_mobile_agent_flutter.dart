@@ -144,6 +144,7 @@ class FTMobileFlutter {
       Map<String, Map<String, Object>>? lineDataModifier,
       bool? enableDataFilter,
       Map<String, List<String>>? dataFilters,
+      List<String>? allowWebViewHost,
       bool? enableRemoteConfiguration,
       int? remoteConfigMiniUpdateInterval,
       List<Map<String, Object?>>? remoteConfigOverrideRules,
@@ -190,6 +191,7 @@ class FTMobileFlutter {
     map["lineDataModifier"] = lineDataModifier;
     map["enableDataFilter"] = enableDataFilter;
     map["dataFilters"] = dataFilters;
+    if (allowWebViewHost != null) map["allowWebViewHost"] = allowWebViewHost;
     map["enableRemoteConfiguration"] = enableRemoteConfiguration;
     map["remoteConfigMiniUpdateInterval"] = remoteConfigMiniUpdateInterval;
     map["remoteConfigOverrideRules"] = remoteConfigOverrideRules;
