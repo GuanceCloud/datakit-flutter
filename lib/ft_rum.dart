@@ -171,7 +171,7 @@ class FTRUMManager {
     await channel.invokeMethod(methodRumStartAction, map);
   }
 
-  /// Add action，this type of data cannot be associated with Error, Resource, LongTask data
+  /// Add action, this type of data cannot be associated with Error, Resource, LongTask data
   /// [actionName] Action name
   /// [actionType] Action type
   /// [property] Additional property parameters (optional)
