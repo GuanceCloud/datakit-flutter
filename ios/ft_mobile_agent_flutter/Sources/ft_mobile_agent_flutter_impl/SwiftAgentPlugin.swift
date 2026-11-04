@@ -1,6 +1,9 @@
 import Flutter
 import UIKit
 import GuanceSDK
+#if canImport(ft_mobile_agent_flutter_bridge)
+import ft_mobile_agent_flutter_bridge
+#endif
 
 public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
@@ -40,6 +43,7 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
     static let METHOD_RUM_START_ACTION = "ftRumStartAction"
     static let METHOD_RUM_ADD_ACTION = "ftRumAddAction"
     static let METHOD_RUM_CREATE_VIEW = "ftRumCreateView"
+    static let METHOD_RUM_UPDATE_VIEW_LOADING_TIME = "ftRumUpdateViewLoadingTime"
     static let METHOD_RUM_START_VIEW = "ftRumStartView"
     static let METHOD_RUM_STOP_VIEW = "ftRumStopView"
     static let METHOD_RUM_ADD_ERROR = "ftRumAddError"
@@ -349,6 +353,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_CONFIG:
             if let rumAppId = context["rumAppId"] as? String {
                 let rumConfig = FTRumConfig(appid: rumAppId)
+                // Flutter keeps interaction-to-next-view timing disabled.
+                rumConfig.nextViewActionPredicate = nil
                 if let percentage = context["sessionSamplingRate"] as? NSNumber {
                     rumConfig.sessionSamplingRate = percentage.floatValue
                 } else if let probability = context["sampleRate"] as? NSNumber {
@@ -446,6 +452,13 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let property = context["property"] as? Dictionary<String, Any> ?? nil
             FTExternalDataManager.shared().addAction(actionName, actionType: actionType,property: property)
             result(nil)
+        case SwiftAgentPlugin.METHOD_RUM_UPDATE_VIEW_LOADING_TIME:
+            guard let duration = context["duration"] as? NSNumber, duration.int64Value >= 0 else {
+                result(FlutterError(code: "INVALID_ARGUMENT", message: "duration must be non-negative nanoseconds", details: nil))
+                return
+            }
+            FTExternalDataManager.shared().updateViewLoadingTime(duration)
+            result(nil)
         case SwiftAgentPlugin.METHOD_RUM_CREATE_VIEW:
             if let viewName = context["viewName"] as? String {
                 let loadDuration = context["duration"] as? NSNumber ?? NSNumber(value: -1)
@@ -455,12 +468,31 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_START_VIEW:
             if let viewName = context["viewName"] as? String {
                 let property = context["property"] as? Dictionary<String, Any> ?? nil
+                if context["isAutomatic"] as? Bool == true {
+                    guard let viewID = FTFlutterViewBridge.startView(withName: viewName, property: property) else {
+                        result(FlutterError(code: "RUM_NOT_READY", message: "Unable to start an automatic native View", details: nil))
+                        return
+                    }
+                    result(viewID)
+                    return
+                }
                 FTExternalDataManager.shared().startView(withName: viewName,property: property)
             }
             result(nil)
         case SwiftAgentPlugin.METHOD_RUM_STOP_VIEW:
             let property = context["property"] as? Dictionary<String, Any> ?? nil
-            FTExternalDataManager.shared().stopView(withProperty: property)
+            if context["isAutomatic"] as? Bool == true {
+                guard let viewID = context["viewId"] as? String, !viewID.isEmpty else {
+                    result(FlutterError(code: "INVALID_ARGUMENT", message: "Automatic View stop requires a View ID", details: nil))
+                    return
+                }
+                guard FTFlutterViewBridge.stopView(withID: viewID, property: property) else {
+                    result(FlutterError(code: "RUM_NOT_READY", message: "Unable to stop an automatic native View", details: nil))
+                    return
+                }
+            } else {
+                FTExternalDataManager.shared().stopView(withProperty: property)
+            }
             result(nil)
         case SwiftAgentPlugin.METHOD_RUM_ADD_ERROR:
             let stack = context["stack"] as? String ?? ""

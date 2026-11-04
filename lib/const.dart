@@ -30,6 +30,7 @@ const methodRumStartAction = "ftRumStartAction";
 const methodRumAddAction = "ftRumAddAction";
 const methodRumStartView = "ftRumStartView";
 const methodRumCreateView = "ftRumCreateView";
+const methodRumUpdateViewLoadingTime = "ftRumUpdateViewLoadingTime";
 const methodRumStopView = "ftRumStopView";
 const methodRumAddError = "ftRumAddError";
 const methodRumAddLongTask = "ftRumAddLongTask";

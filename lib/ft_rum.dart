@@ -210,6 +210,14 @@ class FTRUMManager {
     await channel.invokeMethod(methodRumCreateView, map);
   }
 
+  /// Update the current View loading duration in nanoseconds, between start and stop.
+  Future<void> updateViewLoadingTime(int duration) async {
+    if (duration < 0)
+      throw ArgumentError.value(duration, 'duration', 'must be non-negative');
+    await channel
+        .invokeMethod(methodRumUpdateViewLoadingTime, {'duration': duration});
+  }
+
   /// View end
   /// [property] Additional property parameters (optional)
   Future<void> stopView({Map<String, Object?>? property}) async {

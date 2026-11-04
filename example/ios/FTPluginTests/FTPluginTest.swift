@@ -12,6 +12,7 @@ import Flutter
 #endif
 import FTTest
 import GuanceSDK
+import ObjectiveC
 
 final class FTPluginTest: XCTestCase {
     override func setUpWithError() throws {
@@ -143,6 +144,8 @@ final class FTPluginTest: XCTestCase {
         guard case let .rum(_, rumConfig) = rum else { return XCTFail("Expected RUM") }
         XCTAssertEqual(rumConfig.sessionSamplingRate, 12.5)
         XCTAssertEqual(rumConfig.sessionOnErrorSamplingRate, 0)
+        XCTAssertNil(rumConfig.nextViewActionPredicate)
+        XCTAssertTrue(rumConfig.networkSettledResourcePredicate is FTRUMTimeBasedNetworkSettledPredicate)
     }
 
     func testLegacyFractionalProbabilityDoesNotTruncate() throws {
@@ -153,6 +156,7 @@ final class FTPluginTest: XCTestCase {
         guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
         XCTAssertEqual(config.sessionSamplingRate, 12.5)
         XCTAssertEqual(config.sessionOnErrorSamplingRate, 0.5)
+        XCTAssertNil(config.nextViewActionPredicate)
     }
 
     func testTypedDeviceMetricsOverrideLegacyMask() throws {
@@ -294,6 +298,116 @@ final class FTPluginTest: XCTestCase {
             validationCount += 1
         }
         XCTAssertEqual(validationCount, 1)
+    }
+
+    func testAutomaticViewsUseNativeIDsAcrossBridgeInstances() throws {
+        sdkInit()
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+                          ["rumAppId": "app", "enableUserView": false])
+        try withNativeViewProbe { probe in
+            let first = SwiftAgentPlugin()
+            let second = SwiftAgentPlugin()
+            let firstID = try XCTUnwrap(viewCall(first, SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                ["viewName": "A", "isAutomatic": true, "property": ["route": "A"]]) as? String)
+            let secondID = try XCTUnwrap(viewCall(second, SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                ["viewName": "B", "isAutomatic": true]) as? String)
+            XCTAssertEqual(probe.starts.count, 2)
+            guard probe.starts.count == 2 else { return }
+            XCTAssertEqual(probe.starts.map { $0.id }, [firstID, secondID])
+            XCTAssertEqual(probe.starts.map { $0.name }, ["A", "B"])
+            XCTAssertEqual(probe.starts.map { $0.trackingType }, [1, 1])
+            XCTAssertEqual(probe.starts[0].property?["route"] as? String, "A")
+            XCTAssertNotEqual(firstID, secondID)
+
+            XCTAssertNil(viewCall(first, SwiftAgentPlugin.METHOD_RUM_STOP_VIEW,
+                ["viewId": firstID, "isAutomatic": true]))
+            XCTAssertNil(viewCall(second, SwiftAgentPlugin.METHOD_RUM_STOP_VIEW,
+                ["viewId": secondID, "isAutomatic": true]))
+            XCTAssertEqual(probe.stops, [firstID, secondID])
+        }
+    }
+
+    func testManualViewCallsKeepNativeManualBehavior() throws {
+        sdkInit()
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        try withNativeViewProbe { probe in
+            let plugin = SwiftAgentPlugin()
+            XCTAssertNil(viewCall(plugin, SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                ["viewName": "Manual"]))
+            XCTAssertNil(viewCall(plugin, SwiftAgentPlugin.METHOD_RUM_STOP_VIEW, [:]))
+            XCTAssertEqual(probe.starts.map { $0.name }, ["Manual"])
+            XCTAssertEqual(probe.starts.map { $0.trackingType }, [0])
+            XCTAssertEqual(probe.stops, [nil])
+        }
+    }
+
+    func testAutomaticViewWithoutRUMDoesNotReturnAFakeID() {
+        FTMobileAgent.shutDown()
+        let result = viewCall(SwiftAgentPlugin(), SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                              ["viewName": "Unavailable", "isAutomatic": true])
+        XCTAssertEqual((result as? FlutterError)?.code, "RUM_NOT_READY")
+    }
+
+    func testAutomaticStopRequiresAnExplicitViewID() throws {
+        sdkInit()
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        try withNativeViewProbe { probe in
+            let result = viewCall(SwiftAgentPlugin(), SwiftAgentPlugin.METHOD_RUM_STOP_VIEW,
+                                  ["isAutomatic": true])
+            XCTAssertEqual((result as? FlutterError)?.code, "INVALID_ARGUMENT")
+            XCTAssertTrue(probe.stops.isEmpty)
+        }
+    }
+
+    private final class NativeViewProbe {
+        struct Start {
+            let id: String
+            let name: String
+            let property: NSDictionary?
+            let trackingType: UInt
+        }
+        var starts: [Start] = []
+        var stops: [String?] = []
+    }
+
+    private func withNativeViewProbe(_ body: (NativeViewProbe) throws -> Void) throws {
+        let manager = try XCTUnwrap(NSClassFromString("FTRUMManager"))
+        let start = try XCTUnwrap(class_getInstanceMethod(manager,
+            NSSelectorFromString("startViewWithViewID:viewName:property:trackingType:")))
+        let stop = try XCTUnwrap(class_getInstanceMethod(manager,
+            NSSelectorFromString("stopViewWithViewID:property:")))
+        let probe = NativeViewProbe()
+        let startBlock: @convention(block) (AnyObject, NSString, NSString, NSDictionary?, UInt) -> Void = {
+            _, id, name, property, type in
+            probe.starts.append(.init(id: id as String, name: name as String,
+                                      property: property, trackingType: type))
+        }
+        let stopBlock: @convention(block) (AnyObject, NSString?, NSDictionary?) -> Void = { _, id, _ in
+            probe.stops.append(id as String?)
+        }
+        let startReplacement = imp_implementationWithBlock(startBlock)
+        let stopReplacement = imp_implementationWithBlock(stopBlock)
+        let originalStart = method_setImplementation(start, startReplacement)
+        let originalStop = method_setImplementation(stop, stopReplacement)
+        defer {
+            method_setImplementation(start, originalStart)
+            method_setImplementation(stop, originalStop)
+            imp_removeBlock(startReplacement)
+            imp_removeBlock(stopReplacement)
+        }
+        try body(probe)
+    }
+
+    private func viewCall(_ plugin: SwiftAgentPlugin, _ method: String,
+                          _ arguments: [String: Any]) -> Any? {
+        var count = 0
+        var value: Any?
+        plugin.handle(FlutterMethodCall(methodName: method, arguments: arguments)) {
+            count += 1
+            value = $0
+        }
+        XCTAssertEqual(count, 1)
+        return value
     }
 
     private func configure(

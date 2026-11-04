@@ -11,6 +11,7 @@ import com.ft.sdk.DBCacheDiscard
 import com.ft.sdk.DataModifier
 import com.ft.sdk.DetectFrequency
 import com.ft.sdk.DeviceMetricsMonitorType
+import com.ft.sdk.garble.bean.ViewTrackingType
 import com.ft.sdk.FTLogger
 import com.ft.sdk.FTLoggerConfig
 import com.ft.sdk.FTRUMConfig
@@ -130,6 +131,7 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         const val METHOD_RUM_START_ACTION = "ftRumStartAction"
         const val METHOD_RUM_ADD_ACTION = "ftRumAddAction"
         const val METHOD_RUM_CREATE_VIEW = "ftRumCreateView"
+        const val METHOD_RUM_UPDATE_VIEW_LOADING_TIME = "ftRumUpdateViewLoadingTime"
         const val METHOD_RUM_START_VIEW = "ftRumStartView"
         const val METHOD_RUM_STOP_VIEW = "ftRumStopView"
         const val METHOD_RUM_ADD_ERROR = "ftRumAddError"
@@ -579,6 +581,8 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                     val frequency = DetectFrequency.values()[detectFrequency?.toInt() ?: 0]
                     rumConfig.setDeviceMetricsMonitorTypes(frequency, *types)
                 }
+                // Flutter keeps interaction-to-next-view timing disabled.
+                rumConfig.setLastInteractionIdentifier(null)
                 globalContext?.forEach {
                     rumConfig.addGlobalContext(it.key, it.value)
                 }
@@ -635,6 +639,16 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 result.success(null)
             }
 
+            METHOD_RUM_UPDATE_VIEW_LOADING_TIME -> {
+                val duration: Number? = call.argument("duration")
+                if (duration == null || duration.toLong() < 0) {
+                    result.error("INVALID_ARGUMENT", "duration must be non-negative nanoseconds", null)
+                } else {
+                    FTRUMGlobalManager.get().updateLoadTime(duration.toLong())
+                    result.success(null)
+                }
+            }
+
             METHOD_RUM_CREATE_VIEW -> {
                 val viewName: String? = call.argument<String>("viewName")
                 val duration: Number? = call.argument<Number>("duration")
@@ -646,14 +660,22 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 val viewName: String? = call.argument<String>("viewName")
                 val mapProperty: Map<String, Any?>? = call.argument("property")
                 val property: HashMap<String, Any?>? = mapProperty?.let { HashMap(mapProperty) }
-                FTRUMGlobalManager.get().startView(viewName, property)
-                result.success(null)
+                if (call.argument<Boolean>("isAutomatic") == true) {
+                    result.success(FTRUMGlobalManager.get().startView(viewName, property, ViewTrackingType.AUTOMATIC))
+                } else {
+                    FTRUMGlobalManager.get().startView(viewName, property)
+                    result.success(null)
+                }
             }
 
             METHOD_RUM_STOP_VIEW -> {
                 val mapProperty: Map<String, Any?>? = call.argument("property")
                 val property: HashMap<String, Any?>? = mapProperty?.let { HashMap(mapProperty) }
-                FTRUMGlobalManager.get().stopView(property)
+                if (call.argument<Boolean>("isAutomatic") == true) {
+                    call.argument<String>("viewId")?.let { FTRUMGlobalManager.get().stopView(it, property) }
+                } else {
+                    FTRUMGlobalManager.get().stopView(property)
+                }
                 result.success(null)
             }
 

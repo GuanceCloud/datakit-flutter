@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ft_mobile_agent_flutter/ft_mobile_agent_flutter.dart';
+import 'src/ft_route_lifecycle.dart';
 
 /// Monitor page sleep and wake
 @Deprecated(
@@ -41,6 +41,7 @@ typedef RouteFilter = bool Function(Route? route, Route? previousRoute);
 /// When using route navigation, monitor page lifecycle
 class FTRouteObserver extends RouteObserver<PageRoute<dynamic>> {
   RouteFilter? _routeFilter;
+  Route? _currentRoute;
 
   ///
   /// [routeFilter] Set filter, return true for items to be filtered, return false for items not to be filtered
@@ -53,20 +54,14 @@ class FTRouteObserver extends RouteObserver<PageRoute<dynamic>> {
     if (_routeFilter?.call(route, previousRoute) ?? false) {
       return;
     }
-    String name = "";
-
-    if (previousRoute != null) {
-      await FTRUMManager().stopView();
-    }
-
-    if (route != null) {
-      name = route.settings.name ?? "";
-      if (name.length == 0) {
-        name = route.runtimeType.toString();
-      }
-      await FTRUMManager().starView(name);
-      FTLifeRecycleMonitor.instance._currentPageName = name;
-    }
+    if (identical(route, _currentRoute)) return;
+    _currentRoute = route;
+    final name = route == null
+        ? null
+        : (route.settings.name?.isNotEmpty == true
+            ? route.settings.name!
+            : route.runtimeType.toString());
+    await FTLifeRecycleMonitor.instance.showRoute(name);
   }
 
   @override
@@ -77,32 +72,117 @@ class FTRouteObserver extends RouteObserver<PageRoute<dynamic>> {
 
   @override
   void didReplace({Route? newRoute, Route? oldRoute}) {
-    sendScreenView(newRoute, oldRoute);
+    if (identical(oldRoute, _currentRoute)) {
+      sendScreenView(newRoute, oldRoute);
+    }
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }
 
   @override
   void didPop(Route route, Route? previousRoute) {
-    sendScreenView(previousRoute, route);
+    if (identical(route, _currentRoute)) {
+      sendScreenView(previousRoute, route);
+    }
     super.didPop(route, previousRoute);
+  }
+
+  @override
+  void didRemove(Route route, Route? previousRoute) {
+    if (identical(route, _currentRoute)) {
+      sendScreenView(previousRoute, route);
+    }
+    super.didRemove(route, previousRoute);
   }
 }
 
 class FTLifeRecycleMonitor with WidgetsBindingObserver {
   static final FTLifeRecycleMonitor instance = FTLifeRecycleMonitor._internal();
-  String _currentPageName = "";
+  String? _currentPageName;
+  String? _viewId;
+  bool _active = false;
+  bool _foreground = true;
+  int _lifecycleEpoch = 0;
+  Future<void> _pending = Future<void>.value();
 
-  // Private constructor
   FTLifeRecycleMonitor._internal() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    _foreground = state == null ||
+        state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive;
     WidgetsBinding.instance.addObserver(this);
   }
 
+  Future<void> _enqueue(Future<void> Function() operation) {
+    final next = _pending.then((_) => operation());
+    _pending = next.catchError((Object error, StackTrace stack) {
+      FlutterError.reportError(
+          FlutterErrorDetails(exception: error, stack: stack));
+    });
+    return next;
+  }
+
+  Future<void> showRoute(String? name) {
+    final epoch = _lifecycleEpoch;
+    return _enqueue(() async {
+      await _stop();
+      _currentPageName = name;
+      await _start(epoch);
+    });
+  }
+
+  Future<void> _stop() async {
+    if (!_active) return;
+    final id = _viewId;
+    _viewId = null;
+    _active = false;
+    if (id != null) await FTFrameworkViewLifecycle.stop(id);
+  }
+
+  Future<void> _start(int epoch) async {
+    final name = _currentPageName;
+    if (!_foreground || epoch != _lifecycleEpoch || name == null || _active) {
+      return;
+    }
+    final id = await FTFrameworkViewLifecycle.start(name);
+    if (!_foreground || epoch != _lifecycleEpoch) {
+      // A late native start may have arrived after the background boundary.
+      // Retire its own ID; never adopt it as the resumed View.
+      if (id != null) await FTFrameworkViewLifecycle.stop(id);
+      return;
+    }
+    _viewId = id;
+    _active = id != null;
+  }
+
+  @visibleForTesting
+  Future<void> resetForTesting() async {
+    await _pending;
+    _currentPageName = null;
+    _viewId = null;
+    _active = false;
+    _foreground = true;
+    _lifecycleEpoch = 0;
+  }
+
+  @visibleForTesting
+  Future<void> get pendingTransitions => _pending;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      FTRUMManager().stopView();
-    } else if (state == AppLifecycleState.resumed) {
-      FTRUMManager().starView(_currentPageName);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.resumed) {
+      final foreground = state == AppLifecycleState.resumed;
+      if (_foreground == foreground) return;
+      // Record the event boundary before awaiting any pending native callback.
+      _foreground = foreground;
+      final epoch = ++_lifecycleEpoch;
+      _enqueue(() async {
+        if (foreground) {
+          await _start(epoch);
+        } else {
+          await _stop();
+        }
+      });
     }
   }
 }

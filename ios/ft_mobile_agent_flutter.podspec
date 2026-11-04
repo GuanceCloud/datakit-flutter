@@ -14,7 +14,8 @@ Plugin based on Guance Cloud iOS Android
   s.author           = { 'Shanghai Guance Information Technology Co.,Ltd' => 'zhangbo@guance.com' }
   s.source           = { :path => '.' }
   s.source_files = 'ft_mobile_agent_flutter/Sources/**/*.{h,m,swift}'
-  s.public_header_files = 'ft_mobile_agent_flutter/Sources/ft_mobile_agent_flutter/include/**/*.h'
+  s.public_header_files = 'ft_mobile_agent_flutter/Sources/ft_mobile_agent_flutter/include/**/*.h',
+                          'ft_mobile_agent_flutter/Sources/ft_mobile_agent_flutter_bridge/include/**/*.h'
   s.dependency 'Flutter'
   s.dependency 'GuanceSDK', '1.6.8'
   s.ios.deployment_target = '15.0'

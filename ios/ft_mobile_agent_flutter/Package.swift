@@ -37,8 +37,14 @@ let package = Package(
             name: "ft_mobile_agent_flutter_impl",
             dependencies: [
                 .product(name: "FlutterFramework", package: "FlutterFramework"),
-                .product(name: "GuanceSDK", package: "datakit-ios")
+                .product(name: "GuanceSDK", package: "datakit-ios"),
+                "ft_mobile_agent_flutter_bridge"
             ]
+        ),
+        .target(
+            name: "ft_mobile_agent_flutter_bridge",
+            dependencies: [.product(name: "GuanceSDK", package: "datakit-ios")],
+            publicHeadersPath: "include"
         )
     ]
 )
