@@ -330,10 +330,23 @@ void main() {
   });
 
   test("Http Request Test", () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      request.response.write('ok');
+      await request.response.close();
+    });
+    addTearDown(() async {
+      await server.close(force: true);
+      FTHttpOverrideConfig.global.traceResource = false;
+      FTHttpOverrideConfig.global.traceHeader = false;
+    });
+    await FTRUMManager().setConfig(enableUserResource: true);
     await FTTracer().setConfig(enableAutoTrace: true);
     var httpClient = IOClient(FTHttpClient(_createRealHttpClient()));
 
-    final response = await httpClient.get(Uri.parse(requestUrl));
+    addTearDown(httpClient.close);
+    final response =
+        await httpClient.get(Uri.parse('http://127.0.0.1:${server.port}/test'));
     expect(response.statusCode, 200);
 
     expect(callResult[methodTraceConfig], true);
