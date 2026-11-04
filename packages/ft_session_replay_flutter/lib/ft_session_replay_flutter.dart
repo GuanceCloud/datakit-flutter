@@ -1,4 +1,6 @@
 import 'package:meta/meta.dart';
+import 'package:ft_mobile_agent_flutter/ft_mobile_agent_flutter_internal.dart';
+import 'src/session_replay_platform.dart';
 
 import 'src/ft_session_replay.dart';
 
@@ -115,20 +117,41 @@ class FTSessionReplayManager {
 
   bool _configured = false;
   bool _captureActive = true;
+  int _generation = 0;
+  Future<void>? _initialization;
 
   Future<void> setConfig(FTSessionReplayConfig config) async {
-    if (_configured) {
-      return;
-    }
-    _configured = true;
+    if (_configured) return;
+    if (_initialization != null) return _initialization;
+    config.toMap(); // Validate before publishing initialization state.
+    final generation = _generation;
+    FTSdkLifecycle.registerSessionReplayShutdown(_shutdownForCore);
+    final pending = _initialize(config, generation);
+    _initialization = pending;
     try {
-      await FTSessionReplay.init(
-        config,
-        captureActive: _captureActive,
-      );
-    } catch (_) {
-      _configured = false;
-      rethrow;
+      await pending;
+    } finally {
+      if (identical(_initialization, pending)) _initialization = null;
+    }
+  }
+
+  Future<void> _initialize(FTSessionReplayConfig config, int generation) async {
+    await FTSessionReplay.init(config, captureActive: _captureActive);
+    if (generation != _generation) return;
+    _configured = true;
+  }
+
+  Future<void> _shutdownForCore() async {
+    _generation++;
+    _configured = false;
+    _captureActive = true;
+    FTSessionReplayPlatform.instance.invalidateRuntime();
+    await resetSessionReplay();
+    final initialization = _initialization;
+    if (initialization != null) {
+      try {
+        await initialization;
+      } catch (_) {/* Initialization was invalidated. */}
     }
   }
 
@@ -143,8 +166,6 @@ class FTSessionReplayManager {
 
   @visibleForTesting
   Future<void> resetForTesting() async {
-    _configured = false;
-    _captureActive = true;
-    await resetSessionReplay();
+    await _shutdownForCore();
   }
 }

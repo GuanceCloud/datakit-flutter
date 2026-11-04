@@ -4,6 +4,7 @@ import 'package:ft_mobile_agent_flutter/version.dart';
 
 import 'const.dart';
 import 'ft_http_override_config.dart';
+import 'src/ft_sdk_lifecycle.dart';
 
 export 'ft_http_client.dart';
 export 'ft_logger.dart';
@@ -65,6 +66,8 @@ class FTRemoteConfigResult {
 }
 
 class FTMobileFlutter {
+  static Future<void>? _shutdown;
+
   /// Thread-safe global properties dictionary that will be automatically merged
   /// with properties passed to RUM and Logger methods
   static final Map<String, Object?> _globalProperties = <String, Object?>{
@@ -356,7 +359,23 @@ class FTMobileFlutter {
 
   /// ShutDown SDK
   static Future<void> shutDown() async {
-    return await channel.invokeMethod(methodShutDown);
+    final pending = _shutdown;
+    if (pending != null) return await pending;
+    final shutdown = _shutDown();
+    _shutdown = shutdown;
+    try {
+      await shutdown;
+    } finally {
+      if (identical(_shutdown, shutdown)) _shutdown = null;
+    }
+  }
+
+  static Future<void> _shutDown() async {
+    try {
+      await FTSdkLifecycle.prepareForShutdown();
+    } finally {
+      await channel.invokeMethod<void>(methodShutDown);
+    }
   }
 
   /// Set custom HttpOverrides

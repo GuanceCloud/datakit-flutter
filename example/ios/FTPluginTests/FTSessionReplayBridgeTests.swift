@@ -13,8 +13,37 @@ import ObjectiveC
 @testable import ft_session_replay_flutter
 #endif
 @testable import GuanceSDK
+#if canImport(GuanceSessionReplay)
+import GuanceSessionReplay
+#endif
 
 final class FTSessionReplayBridgeTests: XCTestCase {
+    func testNativeReplayOwnsRepeatedConfigurationAndCoreReinitialization() throws {
+        let bridge = FTDefaultSessionReplayBridge()
+        let replay = FTRumSessionReplay.shared()
+        defer { FTSDKAgent.shutDown() }
+        var previousFeature: NSObject?
+        for runtimeID in [1, 2] {
+            let base = FTSDKConfig()
+            base.autoSync = false
+            FTSDKAgent.start(withConfigOptions: base)
+            bridge.config(["runtimeId": runtimeID, "sessionReplaySamplingRate": 100])
+            let lifecycle = FTModuleManager.sharedInstance().getRegisterService(
+                try XCTUnwrap(NSProtocolFromString("FTSessionReplayLifecycle"))) as AnyObject
+            XCTAssertTrue(lifecycle === replay)
+            let features = try XCTUnwrap(replay.value(forKey: "features") as? [String: NSObject])
+            let feature = try XCTUnwrap(features["session-replay"])
+            XCTAssertFalse(feature === previousFeature)
+            bridge.config(["runtimeId": runtimeID, "sessionReplaySamplingRate": 100])
+            let repeated = try XCTUnwrap(replay.value(forKey: "features") as? [String: NSObject])
+            XCTAssertTrue(repeated["session-replay"] === feature)
+            FTSDKAgent.shutDown()
+            let stopped = try XCTUnwrap(replay.value(forKey: "features") as? [String: NSObject])
+            XCTAssertTrue(stopped.isEmpty)
+            previousFeature = feature
+        }
+    }
+
     func testImageSaveDelegatesToSDKWithoutCurrentViewContext() throws {
         let probe = ImageResourceProbe()
         try withImageResourceProbe(probe) {

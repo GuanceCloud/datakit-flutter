@@ -154,6 +154,8 @@ class FTSessionReplayFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHand
 
     private fun configureSessionReplay(call: MethodCall, result: MethodChannel.Result) {
         val sessionReplayConfig = FTSessionReplayConfig()
+        sessionReplaySampleStateBridge?.setRuntimeId(call.argument<Number>("runtimeId"))
+        externalRecorderOwnerAcquired = false
         val sampleRate: Number? = call.argument<Number>(KEY_SAMPLE_RATE)
         val sessionReplayOnErrorSampleRate: Number? =
             call.argument<Number>(KEY_SESSION_REPLAY_ON_ERROR_SAMPLE_RATE)
