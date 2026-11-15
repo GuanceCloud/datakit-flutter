@@ -37,16 +37,37 @@ class NativeAdaptationTest {
         assertEquals("https://intake.example.com", FTSdk.get().baseConfig.datakitUrl)
     }
 
-    @Test fun fractionalPercentagesAndTypedMetricsOverrideLegacy() {
+    @Test fun fractionalPercentagesAndDeviceMetricsBitmask() {
         invoke("ftConfig", mapOf("autoSync" to false))
         invoke("ftRumConfig", mapOf("rumAppId" to "app", "sampleRate" to 0.9,
             "sessionSamplingRate" to 12.5, "sessionOnErrorSampleRate" to 0.8,
-            "sessionOnErrorSamplingRate" to 0.0, "deviceMetricsMonitorType" to 16,
-            "deviceMetricsMonitorTypes" to listOf("memory", "cpu")))
+            "sessionOnErrorSamplingRate" to 0.0, "deviceMetricsMonitorType" to 12))
         val config = FTRUMConfigManager.get().config
         assertEquals(12.5, config.sessionSamplingRate.toDouble(), 0.0)
         assertEquals(0.0, config.sessionOnErrorSamplingRate.toDouble(), 0.0)
         assertEquals(12, config.deviceMetricsMonitorType)
+    }
+
+    @Test fun deviceMetricsBitmasksUseNativeEnumSelection() {
+        for (mask in listOf(2, 4, 8, 16, 12, 30, 0xFFFFFFFFL, 0)) {
+            FTSdk.shutDown()
+            invoke("ftConfig", mapOf("autoSync" to false))
+            invoke("ftRumConfig", mapOf("rumAppId" to "app",
+                "deviceMetricsMonitorType" to mask, "detectFrequency" to 2))
+            val config = FTRUMConfigManager.get().config
+            assertEquals(mask.toInt(), config.deviceMetricsMonitorType)
+            assertEquals(2, config.deviceMetricsDetectFrequency.ordinal)
+        }
+    }
+
+    @Test fun deviceMetricsDefaultAndOmittedSelection() {
+        invoke("ftConfig", mapOf("autoSync" to false))
+        invoke("ftRumConfig", mapOf("rumAppId" to "app"))
+        assertEquals(0, FTRUMConfigManager.get().config.deviceMetricsMonitorType)
+        assertEquals(0, FTRUMConfigManager.get().config.deviceMetricsDetectFrequency.ordinal)
+        invoke("ftRumConfig", mapOf("rumAppId" to "app", "deviceMetricsMonitorType" to 12))
+        assertEquals(12, FTRUMConfigManager.get().config.deviceMetricsMonitorType)
+        assertEquals(0, FTRUMConfigManager.get().config.deviceMetricsDetectFrequency.ordinal)
     }
 
     @Test fun remoteOverridesRetainFractionalPercentagesAndZero() {

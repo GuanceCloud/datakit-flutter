@@ -107,12 +107,7 @@ Future<void> sdkInit() async {
       enableTrackNativeAppANR: true,
       enableTrackNativeCrash: true,
       errorMonitorType: ErrorMonitorType.all.value,
-      deviceMetricsMonitorTypes: [
-        FTDeviceMetric.battery,
-        FTDeviceMetric.memory,
-        FTDeviceMetric.cpu,
-        FTDeviceMetric.fps
-      ]);
+      deviceMetricsMonitorType: DeviceMetricsMonitorType.all.value);
   await FTSessionReplayManager().setConfig(FTSessionReplayConfig(
     sessionReplaySamplingRate: 100,
     sessionReplayOnErrorSamplingRate: 0,

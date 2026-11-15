@@ -365,11 +365,20 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 } else if let probability = context["sessionOnErrorSampleRate"] as? NSNumber {
                     rumConfig.sessionOnErrorSamplingRate = probability.floatValue * 100
                 }
+                if let interval = context["launchPrewarmInterval"] as? NSNumber {
+                    rumConfig.launchPrewarmInterval = interval.intValue
+                }
                 if let enableUserAction = context["enableUserAction"] as? Bool {
                     rumConfig.enableTraceUserAction = enableUserAction
                 }
                 if let enableUserView = context["enableUserView"] as? Bool {
                     rumConfig.enableTraceUserView = enableUserView
+                }
+                if let enabled = context["enableNativeUserViewLoadingTime"] as? Bool {
+                    rumConfig.enableTraceUserViewLoadingTime = enabled
+                }
+                if let classNames = context["nativeViewLoadingTimeClassNameExcludes"] as? [String] {
+                    rumConfig.viewLoadingTimeClassNameExcludes = classNames
                 }
                 if let enableNativeSwiftUIUserView = context["enableNativeSwiftUIUserView"] as? Bool,
                    enableNativeSwiftUIUserView {
@@ -398,13 +407,6 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
                 if let deviceMetricsMonitorType = context["deviceMetricsMonitorType"] as? NSNumber {
                     rumConfig.deviceMetricsMonitorType = FTDeviceMetricsMonitorType(rawValue:deviceMetricsMonitorType.uintValue)
-                }
-                if let metrics = context["deviceMetricsMonitorTypes"] as? [String] {
-                    var raw: UInt = 0
-                    if metrics.contains("memory") { raw |= FTDeviceMetricsMonitorType.memory.rawValue }
-                    if metrics.contains("cpu") { raw |= FTDeviceMetricsMonitorType.cpu.rawValue }
-                    if metrics.contains("fps") { raw |= FTDeviceMetricsMonitorType.fps.rawValue }
-                    rumConfig.deviceMetricsMonitorType = FTDeviceMetricsMonitorType(rawValue: raw)
                 }
                 if let detectFrequency = context["detectFrequency"] as? NSNumber {
                     if  let monitorFrequency = FTMonitorFrequency(rawValue: detectFrequency.uintValue) {

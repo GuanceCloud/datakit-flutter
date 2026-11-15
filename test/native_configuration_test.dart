@@ -61,13 +61,60 @@ void main() {
     expect(calls.last.arguments['datakitUrl'], 'https://intake.example.com');
   });
 
-  test('typed metric selection keeps empty and named lists', () async {
-    await FTRUMManager().setConfig(
-        deviceMetricsMonitorType: 16,
-        deviceMetricsMonitorTypes: [FTDeviceMetric.memory, FTDeviceMetric.cpu]);
+  test('launch prewarm threshold preserves omission and integer milliseconds',
+      () async {
+    await FTRUMManager().setConfig();
+    expect(calls.last.arguments.containsKey('launchPrewarmInterval'), isFalse);
+    for (final interval in [0, 1500, 9223372036854, -1, 9223372036855]) {
+      await FTRUMManager().setConfig(launchPrewarmInterval: interval);
+      expect(calls.last.arguments['launchPrewarmInterval'], interval);
+    }
+  });
+
+  test('native View loading settings preserve omission and explicit values',
+      () async {
+    await FTRUMManager().setConfig();
+    expect(calls.last.arguments.containsKey('enableNativeUserViewLoadingTime'),
+        isFalse);
     expect(
-        calls.last.arguments['deviceMetricsMonitorTypes'], ['memory', 'cpu']);
-    await FTRUMManager().setConfig(deviceMetricsMonitorTypes: []);
-    expect(calls.last.arguments['deviceMetricsMonitorTypes'], isEmpty);
+        calls.last.arguments
+            .containsKey('nativeViewLoadingTimeClassNameExcludes'),
+        isFalse);
+
+    await FTRUMManager().setConfig(
+      enableNativeUserView: true,
+      enableNativeUserViewLoadingTime: false,
+      nativeViewLoadingTimeClassNameExcludes: ['MyApp.SlowController'],
+    );
+    expect(calls.last.arguments['enableUserView'], isTrue);
+    expect(calls.last.arguments['enableNativeUserViewLoadingTime'], isFalse);
+    expect(calls.last.arguments['nativeViewLoadingTimeClassNameExcludes'],
+        ['MyApp.SlowController']);
+
+    await FTRUMManager().setConfig(
+      enableNativeUserViewLoadingTime: true,
+      nativeViewLoadingTimeClassNameExcludes: [],
+    );
+    expect(calls.last.arguments['enableNativeUserViewLoadingTime'], isTrue);
+    expect(calls.last.arguments['nativeViewLoadingTimeClassNameExcludes'],
+        isEmpty);
+  });
+
+  test('device metric bitmasks preserve combinations, all, zero and omission',
+      () async {
+    for (final mask in [
+      DeviceMetricsMonitorType.memory.value |
+          DeviceMetricsMonitorType.cpu.value,
+      DeviceMetricsMonitorType.all.value,
+      0,
+    ]) {
+      await FTRUMManager().setConfig(
+          deviceMetricsMonitorType: mask,
+          detectFrequency: DetectFrequency.rare);
+      expect(calls.last.arguments['deviceMetricsMonitorType'], mask);
+      expect(calls.last.arguments['detectFrequency'], 2);
+    }
+    await FTRUMManager().setConfig();
+    expect(calls.last.arguments['deviceMetricsMonitorType'], isNull);
   });
 }

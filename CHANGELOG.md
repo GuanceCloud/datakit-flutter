@@ -3,13 +3,19 @@
 > * [Android](https://github.com/GuanceCloud/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/GuanceCloud/datakit-ios/blob/develop/CHANGELOG.md)
 
+## Unreleased
+
+* Added iOS `FTRUMManager().setConfig(launchPrewarmInterval)` in milliseconds to configure native launch prewarm inference; early detection markers remain native-only.
+* Added iOS native automatic View loading-time controls: `enableNativeUserViewLoadingTime` and `nativeViewLoadingTimeClassNameExcludes` in `FTRUMManager().setConfig()`.
+* Upgraded iOS GuanceSDK compatibility to 1.6.9 for CocoaPods and Swift Package Manager.
+
 ## 0.5.8-pre.1
 
 * Added Swift Package Manager support for iOS alongside CocoaPods.
 * Added percentage sampling fields for RUM, Log, Trace, Session Replay remote overrides, and WebView Log remote control. Fractional percentages and explicit zero are preserved; new fields take precedence over legacy probability fields.
 * Added shared `FTMobileFlutter.sdkConfig(allowWebViewHost)` and `FTLogger().logConfig(enableWebViewLog)`.
 * Added SDK initialization without an upload endpoint; existing endpoint setters can configure it later.
-* Added `FTRUMManager().updateViewLoadingTime(duration)` in nanoseconds and typed `deviceMetricsMonitorTypes` selection.
+* Added `FTRUMManager().updateViewLoadingTime(duration)` in nanoseconds.
 * Disabled interaction-to-next-view timing and retained native network-settled rules without adding Flutter configuration fields.
 * Updated route View lifecycle handling to serialize transitions and stop the matching View identifier.
 * Linked core shutdown to the optional Dart Session Replay runtime and enabled explicit reinitialization.

@@ -134,7 +134,6 @@ class FTConfigCheck {
                 if (value == null) continue
                 if (key == FTMobileAgentFlutter.KEY_SAMPLE_RATE && args["sessionSamplingRate"] != null) continue
                 if (key == FTMobileAgentFlutter.KEY_SESSION_ON_ERROR_SAMPLE_RATE && args["sessionOnErrorSamplingRate"] != null) continue
-                if (key == FTMobileAgentFlutter.KEY_DEVICE_METRICS_MONITOR_TYPE && args["deviceMetricsMonitorTypes"] != null) continue
 
                 when (key) {
                     FTMobileAgentFlutter.KEY_GLOBAL_CONTEXT -> {

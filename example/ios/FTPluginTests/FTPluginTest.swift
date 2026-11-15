@@ -118,6 +118,65 @@ final class FTPluginTest: XCTestCase {
         XCTAssertEqual(config.appid, "app_id")
     }
 
+    func testLaunchPrewarmIntervalDefault() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(config.launchPrewarmInterval, 0)
+    }
+
+    func testLaunchPrewarmIntervalMillisecondsAndBoundary() throws {
+        sdkInit()
+        for interval in [0, 1500, 9_223_372_036_854] {
+            let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+                ["rumAppId": "app", "launchPrewarmInterval": interval])
+            guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+            XCTAssertEqual(config.launchPrewarmInterval, interval)
+            XCTAssertEqual((config.copy() as? FTRumConfig)?.launchPrewarmInterval, interval)
+        }
+    }
+
+    func testLaunchPrewarmIntervalInvalidValuesKeepNativeDefault() throws {
+        sdkInit()
+        for interval in [-1, 9_223_372_036_855] {
+            let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+                ["rumAppId": "app", "launchPrewarmInterval": interval])
+            guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+            XCTAssertEqual(config.launchPrewarmInterval, 0)
+        }
+    }
+
+    func testNativeViewLoadingDefaults() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertTrue(config.enableTraceUserViewLoadingTime)
+        XCTAssertEqual(config.viewLoadingTimeClassNameExcludes, [String]())
+    }
+
+    func testNativeViewLoadingCanBeDisabledWithoutDisablingViews() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "enableUserView": true,
+             "enableNativeUserViewLoadingTime": false,
+             "nativeViewLoadingTimeClassNameExcludes": ["MyApp.SlowController", "OtherController", "MyApp.SlowController", ""]])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertTrue(config.enableTraceUserView)
+        XCTAssertFalse(config.enableTraceUserViewLoadingTime)
+        XCTAssertEqual(config.viewLoadingTimeClassNameExcludes,
+                       ["MyApp.SlowController", "OtherController", "MyApp.SlowController"])
+    }
+
+    func testNativeViewLoadingExplicitTrueAndEmptyExclusions() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "enableNativeUserViewLoadingTime": true,
+             "nativeViewLoadingTimeClassNameExcludes": [String]()])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertTrue(config.enableTraceUserViewLoadingTime)
+        XCTAssertEqual(config.viewLoadingTimeClassNameExcludes, [String]())
+    }
+
     func testEndpointlessInitializationAndSharedHosts() throws {
         let event = try configure(SwiftAgentPlugin.METHOD_CONFIG,
                                   ["autoSync": false, "allowWebViewHost": []])
@@ -159,11 +218,10 @@ final class FTPluginTest: XCTestCase {
         XCTAssertNil(config.nextViewActionPredicate)
     }
 
-    func testTypedDeviceMetricsOverrideLegacyMask() throws {
+    func testDeviceMetricsBitmask() throws {
         sdkInit()
         let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
-            ["rumAppId": "app", "deviceMetricsMonitorType": 16,
-             "deviceMetricsMonitorTypes": ["memory", "cpu"]])
+            ["rumAppId": "app", "deviceMetricsMonitorType": 12])
         guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
         XCTAssertEqual(config.deviceMetricsMonitorType.rawValue, 12)
     }

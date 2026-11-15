@@ -1,4 +1,8 @@
 # ft_session_replay_flutter
+## Unreleased
+
+* Upgraded iOS GuanceSDK compatibility to 1.6.9 for CocoaPods and Swift Package Manager.
+
 ## 0.1.1-pre.2
 
 * Added Swift Package Manager support for iOS alongside CocoaPods.

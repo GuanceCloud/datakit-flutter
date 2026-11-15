@@ -561,25 +561,20 @@ class FTMobileAgentFlutter : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 }
 
                 if (deviceMetricsMonitorType != null) {
-
-
-                    if (detectFrequency != null) {
-                        val detectFrequencyEnum: DetectFrequency =
-                            DetectFrequency.values()[detectFrequency.toInt()]
-                        rumConfig.setDeviceMetricsMonitorType(
-                            deviceMetricsMonitorType.toInt(),
-                            detectFrequencyEnum
-                        )
+                    val mask = deviceMetricsMonitorType.toInt()
+                    val types = if (mask == DeviceMetricsMonitorType.ALL.value) {
+                        arrayOf(DeviceMetricsMonitorType.ALL)
                     } else {
-                        rumConfig.deviceMetricsMonitorType = deviceMetricsMonitorType.toInt()
+                        DeviceMetricsMonitorType.values().filter {
+                            it != DeviceMetricsMonitorType.ALL && (mask and it.value) != 0
+                        }.toTypedArray()
                     }
-                }
-
-                val metricNames: List<String>? = call.argument("deviceMetricsMonitorTypes")
-                if (metricNames != null) {
-                    val types = metricNames.map { DeviceMetricsMonitorType.valueOf(it.uppercase(java.util.Locale.ROOT)) }.toTypedArray()
-                    val frequency = DetectFrequency.values()[detectFrequency?.toInt() ?: 0]
-                    rumConfig.setDeviceMetricsMonitorTypes(frequency, *types)
+                    if (detectFrequency != null) {
+                        val frequency = DetectFrequency.values()[detectFrequency.toInt()]
+                        rumConfig.setDeviceMetricsMonitorTypes(frequency, *types)
+                    } else {
+                        rumConfig.setDeviceMetricsMonitorTypes(*types)
+                    }
                 }
                 // Flutter keeps interaction-to-next-view timing disabled.
                 rumConfig.setLastInteractionIdentifier(null)

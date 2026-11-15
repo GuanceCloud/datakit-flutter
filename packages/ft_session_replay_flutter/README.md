@@ -10,7 +10,7 @@ Use this package together with `ft_mobile_agent_flutter`. Initialize the base SD
 and RUM before enabling Session Replay.
 
 This package currently depends on Android `ft-session-replay:0.1.9`
-with `ft-sdk:1.7.6` and `ft-native:1.1.4`, and iOS `GuanceSDK/SessionReplay:1.6.8`.
+with `ft-sdk:1.7.6` and `ft-native:1.1.4`, and iOS `GuanceSDK/SessionReplay:1.6.9`.
 Flutter capture uses their native external-recorder APIs for sampling, RUM
 linkage, persistence, and upload.
 
