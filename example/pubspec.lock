@@ -142,14 +142,14 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "0.5.8-pre.1"
+    version: "0.5.8"
   ft_session_replay_flutter:
     dependency: "direct main"
     description:
       path: "../packages/ft_session_replay_flutter"
       relative: true
     source: path
-    version: "0.1.1-pre.2"
+    version: "0.1.1"
   http:
     dependency: "direct main"
     description:

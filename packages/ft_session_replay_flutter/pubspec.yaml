@@ -1,6 +1,6 @@
 name: ft_session_replay_flutter
 description: Flutter Session Replay plugin for Guance mobile SDK.
-version: 0.1.1-pre.2
+version: 0.1.1
 homepage: https://www.guance.com/
 repository: https://github.com/GuanceCloud/datakit-flutter
 
@@ -11,7 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  ft_mobile_agent_flutter: ^0.5.8-pre.1
+  ft_mobile_agent_flutter: ^0.5.8
   meta: ^1.15.0
   json_annotation: ^4.9.0
 

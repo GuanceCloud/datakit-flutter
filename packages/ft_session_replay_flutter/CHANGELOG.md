@@ -1,4 +1,16 @@
 # ft_session_replay_flutter
+## 0.1.1
+
+* Compatible with iOS GuanceSDK/SessionReplay 1.6.9 and Android ft-session-replay 0.1.9, ft-sdk 1.7.6, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
+* Added Swift Package Manager support for iOS alongside CocoaPods.
+* Added `sessionReplaySamplingRate` and `sessionReplayOnErrorSamplingRate` percentage fields with fractional values, explicit zero, and precedence over legacy probabilities.
+* Unified Replay sampling, RUM linkage, persistence, image resources, and upload through the native SDKs' external recorder integration.
+* Added `FTSessionReplayManager().setCaptureActive(...)` to coordinate Replay capture when switching between Flutter and native pages.
+* Applied `enableLinkRUMKeys` to Replay records and native image-resource existence checks, uploads, and backend routing.
+* Linked `FTMobileFlutter.shutDown()` to Dart Replay cleanup and supported explicit reinitialization after shutdown.
+* Fixed iOS Replay data writes that could produce replay indicators without playable recordings.
+
+---
 ## 0.1.1-pre.2
 
 * Compatible with Android ft-session-replay 0.1.9, ft-sdk 1.7.6, ft-native 1.1.4, and iOS GuanceSDK/SessionReplay 1.6.9.

@@ -3,6 +3,23 @@
 > * [Android](https://github.com/GuanceCloud/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/GuanceCloud/datakit-ios/blob/develop/CHANGELOG.md)
 
+## 0.5.8
+
+* Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
+* Added Swift Package Manager support for iOS alongside CocoaPods.
+* Added percentage sampling fields for RUM, Log, and Trace, including support for Session Replay percentage fields in remote configuration overrides. Fractional percentages and explicit zero are preserved; new fields take precedence over legacy probability fields.
+* Added Dart WebSocket opening-handshake Resource collection through `FTRUMManager().setConfig(enableWebSocketResource)` and `FTWebSocket.connect(...)`. Native Resource automatic tracking also includes WebSocket opening handshakes supported by the native SDKs.
+* Added shared `FTMobileFlutter.sdkConfig(allowWebViewHost)`, preserving compatibility with the existing RUM configuration entry.
+* Added `FTLogger().logConfig(enableWebViewLog)` to collect Browser Logs SDK events from WebViews, including remote configuration control.
+* Added SDK initialization without an upload endpoint; existing endpoint setters can configure it later.
+* Added `FTRUMManager().updateViewLoadingTime(duration)` to update the current View loading duration in nanoseconds.
+* Added iOS native automatic View loading-time controls through `enableNativeUserViewLoadingTime` and `nativeViewLoadingTimeClassNameExcludes` in `FTRUMManager().setConfig()`, preserving View tracking when loading-time collection is disabled.
+* Added iOS `FTRUMManager().setConfig(launchPrewarmInterval)` in milliseconds to configure native launch prewarm inference; early detection markers remain native-only.
+* Updated automatic route View tracking to start and stop matching View identifiers and coordinate navigation, foreground/background transitions, and delayed acknowledgements.
+* Added the RUM View `network_settled_time` metric.
+* Enhanced `FTMobileFlutter.shutDown()` to await optional Dart Session Replay cleanup before native SDK shutdown and support explicit reinitialization.
+
+---
 ## 0.5.8-pre.1
 
 * Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, ft-native 1.1.4, and ft-session-replay 0.1.9. iOS 15 or later is required.

@@ -217,7 +217,7 @@ packages:
       path: "../.."
       relative: true
     source: path
-    version: "0.5.8-pre.1"
+    version: "0.5.8"
   glob:
     dependency: transitive
     description:
