@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 import '../ft_session_replay_flutter.dart';
 import 'capture/recorder.dart';
@@ -14,9 +13,15 @@ import 'session_replay_platform.dart';
 
 @internal
 Future<void> resetSessionReplay() async {
-  await FTSessionReplay._instance?._stop();
-  FTSessionReplay._instance = null;
-  FTSessionReplay._instanceNotifier.value = null;
+  final replay = FTSessionReplay._instance;
+  try {
+    await replay?._stop();
+  } finally {
+    if (identical(FTSessionReplay._instance, replay)) {
+      FTSessionReplay._instance = null;
+      FTSessionReplay._instanceNotifier.value = null;
+    }
+  }
 }
 
 class FTSessionReplay {
@@ -179,9 +184,10 @@ class FTSessionReplay {
       rethrow;
     }
 
-    if (!success) {
+    if (!success || _stopped) {
       await _stop();
-      return;
+      throw StateError(
+          'Session Replay initialization was rejected or invalidated');
     }
 
     try {
@@ -208,6 +214,7 @@ class FTSessionReplay {
             _processor.reset();
           } else {
             final context = await platform.getCurrentContext();
+            if (_stopped || !_captureActive) return;
             if (context == null) {
               await _onContextChanged(null);
               _processor.reset();
@@ -217,7 +224,7 @@ class FTSessionReplay {
               );
               await _onContextChanged(context);
               final captureResult = await _recorder.performCapture();
-              if (captureResult != null) {
+              if (!_stopped && _captureActive && captureResult != null) {
                 _processor.process(captureResult);
               }
             }

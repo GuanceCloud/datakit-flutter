@@ -13,7 +13,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/GuanceCloud/datakit-ios.git",
-            exact: "1.6.8"
+            exact: "1.6.9"
         )
     ],
     targets: [

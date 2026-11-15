@@ -12,6 +12,7 @@ import Flutter
 #endif
 import FTTest
 import GuanceSDK
+import ObjectiveC
 
 final class FTPluginTest: XCTestCase {
     override func setUpWithError() throws {
@@ -117,6 +118,143 @@ final class FTPluginTest: XCTestCase {
         XCTAssertEqual(config.appid, "app_id")
     }
 
+    func testLaunchPrewarmIntervalDefault() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(config.launchPrewarmInterval, 0)
+    }
+
+    func testLaunchPrewarmIntervalMillisecondsAndBoundary() throws {
+        sdkInit()
+        for interval in [0, 1500, 9_223_372_036_854] {
+            let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+                ["rumAppId": "app", "launchPrewarmInterval": interval])
+            guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+            XCTAssertEqual(config.launchPrewarmInterval, interval)
+            XCTAssertEqual((config.copy() as? FTRumConfig)?.launchPrewarmInterval, interval)
+        }
+    }
+
+    func testLaunchPrewarmIntervalInvalidValuesKeepNativeDefault() throws {
+        sdkInit()
+        for interval in [-1, 9_223_372_036_855] {
+            let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+                ["rumAppId": "app", "launchPrewarmInterval": interval])
+            guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+            XCTAssertEqual(config.launchPrewarmInterval, 0)
+        }
+    }
+
+    func testNativeViewLoadingDefaults() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertTrue(config.enableTraceUserViewLoadingTime)
+        XCTAssertEqual(config.viewLoadingTimeClassNameExcludes, [String]())
+    }
+
+    func testNativeViewLoadingCanBeDisabledWithoutDisablingViews() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "enableUserView": true,
+             "enableNativeUserViewLoadingTime": false,
+             "nativeViewLoadingTimeClassNameExcludes": ["MyApp.SlowController", "OtherController", "MyApp.SlowController", ""]])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertTrue(config.enableTraceUserView)
+        XCTAssertFalse(config.enableTraceUserViewLoadingTime)
+        XCTAssertEqual(config.viewLoadingTimeClassNameExcludes,
+                       ["MyApp.SlowController", "OtherController", "MyApp.SlowController"])
+    }
+
+    func testNativeViewLoadingExplicitTrueAndEmptyExclusions() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "enableNativeUserViewLoadingTime": true,
+             "nativeViewLoadingTimeClassNameExcludes": [String]()])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertTrue(config.enableTraceUserViewLoadingTime)
+        XCTAssertEqual(config.viewLoadingTimeClassNameExcludes, [String]())
+    }
+
+    func testEndpointlessInitializationAndSharedHosts() throws {
+        let event = try configure(SwiftAgentPlugin.METHOD_CONFIG,
+                                  ["autoSync": false, "allowWebViewHost": []])
+        guard case let .base(_, config) = event else { return XCTFail("Expected base") }
+        XCTAssertEqual(config.datakitUrl, "")
+        XCTAssertEqual(config.datawayUrl, "")
+        XCTAssertEqual(config.allowWebViewHost, [])
+    }
+
+    func testFractionalSamplingAndNewFieldPrecedence() throws {
+        sdkInit()
+        let log = try configure(SwiftAgentPlugin.METHOD_LOG_CONFIG,
+            ["sampleRate": 0.9, "logSamplingRate": 12.5, "enableWebViewLog": true])
+        guard case let .log(_, logConfig) = log else { return XCTFail("Expected log") }
+        XCTAssertEqual(logConfig.logSamplingRate, 12.5)
+        XCTAssertTrue(logConfig.enableWebViewLog)
+        let trace = try configure(SwiftAgentPlugin.METHOD_TRACE_CONFIG,
+            ["sampleRate": 0.9, "traceSamplingRate": 0])
+        guard case let .trace(_, traceConfig) = trace else { return XCTFail("Expected trace") }
+        XCTAssertEqual(traceConfig.traceSamplingRate, 0)
+        let rum = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "sampleRate": 0.9, "sessionSamplingRate": 12.5,
+             "sessionOnErrorSampleRate": 0.9, "sessionOnErrorSamplingRate": 0])
+        guard case let .rum(_, rumConfig) = rum else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(rumConfig.sessionSamplingRate, 12.5)
+        XCTAssertEqual(rumConfig.sessionOnErrorSamplingRate, 0)
+        XCTAssertNil(rumConfig.nextViewActionPredicate)
+        XCTAssertTrue(rumConfig.networkSettledResourcePredicate is FTRUMTimeBasedNetworkSettledPredicate)
+    }
+
+    func testLegacyFractionalProbabilityDoesNotTruncate() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "sampleRate": 0.125,
+             "sessionOnErrorSampleRate": 0.005])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(config.sessionSamplingRate, 12.5)
+        XCTAssertEqual(config.sessionOnErrorSamplingRate, 0.5)
+        XCTAssertNil(config.nextViewActionPredicate)
+    }
+
+    func testDeviceMetricsBitmask() throws {
+        sdkInit()
+        let event = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "deviceMetricsMonitorType": 12])
+        guard case let .rum(_, config) = event else { return XCTFail("Expected RUM") }
+        XCTAssertEqual(config.deviceMetricsMonitorType.rawValue, 12)
+    }
+
+    func testNativeFirstBaseHostsWinOverLegacyFlutterRumHosts() throws {
+        let base = FTSDKConfig()
+        base.autoSync = false
+        base.allowWebViewHost = []
+        FTSDKAgent.start(withConfigOptions: base)
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+            ["rumAppId": "app", "allowWebViewHost": ["legacy.example.com"]])
+        let hosts = FTSDKAgent.sharedInstance().perform(
+            NSSelectorFromString("effectiveAllowWebViewHost"))?.takeUnretainedValue() as? [String]
+        XCTAssertEqual(hosts, [])
+    }
+
+    func testRemotePercentageAndWebViewLogOverrides() {
+        let model = FTRemoteConfigModel()
+        SwiftAgentPlugin().applyRemoteConfigOverride(model: model, override: [
+            "sessionSamplingRate": 12.5, "sessionOnErrorSamplingRate": 0,
+            "traceSamplingRate": 0.5, "logSamplingRate": 25.5,
+            "sessionReplaySamplingRate": 12.5, "sessionReplayOnErrorSamplingRate": 0,
+            "logEnableWebViewLog": true
+        ])
+        XCTAssertEqual(model.sessionSamplingRate, 12.5)
+        XCTAssertEqual(model.sessionOnErrorSamplingRate, 0)
+        XCTAssertEqual(model.traceSamplingRate, 0.5)
+        XCTAssertEqual(model.logSamplingRate, 25.5)
+        XCTAssertEqual(model.sessionReplaySamplingRate, 12.5)
+        XCTAssertEqual(model.sessionReplayOnErrorSamplingRate, 0)
+        XCTAssertEqual(model.logEnableWebViewLog, true)
+    }
+
     func testConfigurationCallbackIsNilWhenFTTestIsLinked() {
         let plugin = SwiftAgentPlugin()
         let calls: [(String, [String: Any])] = [
@@ -140,8 +278,6 @@ final class FTPluginTest: XCTestCase {
         var observationCount = 0
         let plugin = SwiftAgentPlugin(configurationObserver: { _ in observationCount += 1 })
         let calls: [(String, [String: Any])] = [
-            (SwiftAgentPlugin.METHOD_CONFIG, [:]),
-            (SwiftAgentPlugin.METHOD_CONFIG, ["datakitUrl": NSNull()]),
             (SwiftAgentPlugin.METHOD_RUM_CONFIG, [:]),
             (SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": NSNull()])
         ]
@@ -220,6 +356,116 @@ final class FTPluginTest: XCTestCase {
             validationCount += 1
         }
         XCTAssertEqual(validationCount, 1)
+    }
+
+    func testAutomaticViewsUseNativeIDsAcrossBridgeInstances() throws {
+        sdkInit()
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG,
+                          ["rumAppId": "app", "enableUserView": false])
+        try withNativeViewProbe { probe in
+            let first = SwiftAgentPlugin()
+            let second = SwiftAgentPlugin()
+            let firstID = try XCTUnwrap(viewCall(first, SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                ["viewName": "A", "isAutomatic": true, "property": ["route": "A"]]) as? String)
+            let secondID = try XCTUnwrap(viewCall(second, SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                ["viewName": "B", "isAutomatic": true]) as? String)
+            XCTAssertEqual(probe.starts.count, 2)
+            guard probe.starts.count == 2 else { return }
+            XCTAssertEqual(probe.starts.map { $0.id }, [firstID, secondID])
+            XCTAssertEqual(probe.starts.map { $0.name }, ["A", "B"])
+            XCTAssertEqual(probe.starts.map { $0.trackingType }, [1, 1])
+            XCTAssertEqual(probe.starts[0].property?["route"] as? String, "A")
+            XCTAssertNotEqual(firstID, secondID)
+
+            XCTAssertNil(viewCall(first, SwiftAgentPlugin.METHOD_RUM_STOP_VIEW,
+                ["viewId": firstID, "isAutomatic": true]))
+            XCTAssertNil(viewCall(second, SwiftAgentPlugin.METHOD_RUM_STOP_VIEW,
+                ["viewId": secondID, "isAutomatic": true]))
+            XCTAssertEqual(probe.stops, [firstID, secondID])
+        }
+    }
+
+    func testManualViewCallsKeepNativeManualBehavior() throws {
+        sdkInit()
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        try withNativeViewProbe { probe in
+            let plugin = SwiftAgentPlugin()
+            XCTAssertNil(viewCall(plugin, SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                ["viewName": "Manual"]))
+            XCTAssertNil(viewCall(plugin, SwiftAgentPlugin.METHOD_RUM_STOP_VIEW, [:]))
+            XCTAssertEqual(probe.starts.map { $0.name }, ["Manual"])
+            XCTAssertEqual(probe.starts.map { $0.trackingType }, [0])
+            XCTAssertEqual(probe.stops, [nil])
+        }
+    }
+
+    func testAutomaticViewWithoutRUMDoesNotReturnAFakeID() {
+        FTMobileAgent.shutDown()
+        let result = viewCall(SwiftAgentPlugin(), SwiftAgentPlugin.METHOD_RUM_START_VIEW,
+                              ["viewName": "Unavailable", "isAutomatic": true])
+        XCTAssertEqual((result as? FlutterError)?.code, "RUM_NOT_READY")
+    }
+
+    func testAutomaticStopRequiresAnExplicitViewID() throws {
+        sdkInit()
+        _ = try configure(SwiftAgentPlugin.METHOD_RUM_CONFIG, ["rumAppId": "app"])
+        try withNativeViewProbe { probe in
+            let result = viewCall(SwiftAgentPlugin(), SwiftAgentPlugin.METHOD_RUM_STOP_VIEW,
+                                  ["isAutomatic": true])
+            XCTAssertEqual((result as? FlutterError)?.code, "INVALID_ARGUMENT")
+            XCTAssertTrue(probe.stops.isEmpty)
+        }
+    }
+
+    private final class NativeViewProbe {
+        struct Start {
+            let id: String
+            let name: String
+            let property: NSDictionary?
+            let trackingType: UInt
+        }
+        var starts: [Start] = []
+        var stops: [String?] = []
+    }
+
+    private func withNativeViewProbe(_ body: (NativeViewProbe) throws -> Void) throws {
+        let manager = try XCTUnwrap(NSClassFromString("FTRUMManager"))
+        let start = try XCTUnwrap(class_getInstanceMethod(manager,
+            NSSelectorFromString("startViewWithViewID:viewName:property:trackingType:")))
+        let stop = try XCTUnwrap(class_getInstanceMethod(manager,
+            NSSelectorFromString("stopViewWithViewID:property:")))
+        let probe = NativeViewProbe()
+        let startBlock: @convention(block) (AnyObject, NSString, NSString, NSDictionary?, UInt) -> Void = {
+            _, id, name, property, type in
+            probe.starts.append(.init(id: id as String, name: name as String,
+                                      property: property, trackingType: type))
+        }
+        let stopBlock: @convention(block) (AnyObject, NSString?, NSDictionary?) -> Void = { _, id, _ in
+            probe.stops.append(id as String?)
+        }
+        let startReplacement = imp_implementationWithBlock(startBlock)
+        let stopReplacement = imp_implementationWithBlock(stopBlock)
+        let originalStart = method_setImplementation(start, startReplacement)
+        let originalStop = method_setImplementation(stop, stopReplacement)
+        defer {
+            method_setImplementation(start, originalStart)
+            method_setImplementation(stop, originalStop)
+            imp_removeBlock(startReplacement)
+            imp_removeBlock(stopReplacement)
+        }
+        try body(probe)
+    }
+
+    private func viewCall(_ plugin: SwiftAgentPlugin, _ method: String,
+                          _ arguments: [String: Any]) -> Any? {
+        var count = 0
+        var value: Any?
+        plugin.handle(FlutterMethodCall(methodName: method, arguments: arguments)) {
+            count += 1
+            value = $0
+        }
+        XCTAssertEqual(count, 1)
+        return value
     }
 
     private func configure(

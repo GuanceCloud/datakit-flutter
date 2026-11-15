@@ -69,7 +69,6 @@ void main() {
         case methodRumStartAction:
         case methodRumAddAction:
         case methodRumCreateView:
-        case methodRumStartView:
         case methodRumStopView:
         case methodRumAddError:
         case methodRumAddLongTask:
@@ -80,6 +79,11 @@ void main() {
         case methodGetTraceGetHeader:
           callResult[methodCall.method] = true;
           return null;
+        case methodRumStartView:
+          callResult[methodCall.method] = true;
+          return (methodCall.arguments as Map)['isAutomatic'] == true
+              ? 'native-view-${calls.length}'
+              : null;
         case methodUpdateRemoteConfig:
         case methodUpdateRemoteConfigWithMiniUpdateInterval:
           callResult[methodCall.method] = true;
@@ -326,10 +330,23 @@ void main() {
   });
 
   test("Http Request Test", () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      request.response.write('ok');
+      await request.response.close();
+    });
+    addTearDown(() async {
+      await server.close(force: true);
+      FTHttpOverrideConfig.global.traceResource = false;
+      FTHttpOverrideConfig.global.traceHeader = false;
+    });
+    await FTRUMManager().setConfig(enableUserResource: true);
     await FTTracer().setConfig(enableAutoTrace: true);
     var httpClient = IOClient(FTHttpClient(_createRealHttpClient()));
 
-    final response = await httpClient.get(Uri.parse(requestUrl));
+    addTearDown(httpClient.close);
+    final response =
+        await httpClient.get(Uri.parse('http://127.0.0.1:${server.port}/test'));
     expect(response.statusCode, 200);
 
     expect(callResult[methodTraceConfig], true);
@@ -349,26 +366,26 @@ void main() {
     expect(call.arguments['duration'], 123000000);
   });
 
-  test("LifeCycle Test", () {
+  test("LifeCycle Test", () async {
+    final monitor = FTLifeRecycleMonitor.instance;
+    await monitor.resetForTesting();
+    await monitor.showRoute('lifecycle-view');
+    calls.clear();
     WidgetsBinding.instance
         .handleAppLifecycleStateChanged(AppLifecycleState.paused);
-
-    expect(callResult[methodRumStopView], true);
-
+    await monitor.pendingTransitions;
+    expect(calls.last.method, methodRumStopView);
     WidgetsBinding.instance
         .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-
-    expect(callResult[methodRumStartView], true);
-
-    callResult.clear();
-
-    WidgetsBinding.instance
-        .handleAppLifecycleStateChanged(AppLifecycleState.paused);
-
+    await monitor.pendingTransitions;
+    expect(calls.last.method, methodRumStartView);
+    expect(calls.last.arguments['viewName'], 'lifecycle-view');
+    final count = calls.length;
     WidgetsBinding.instance
         .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-
-    expect(callResult.isEmpty, true);
+    await monitor.pendingTransitions;
+    expect(calls.length, count);
+    await monitor.resetForTesting();
   });
 
   testWidgets("Route Test", (widgetTester) async {

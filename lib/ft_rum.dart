@@ -7,6 +7,7 @@ import 'package:ft_mobile_agent_flutter/ft_http_override_config.dart';
 import 'package:ft_mobile_agent_flutter/ft_rum_long_task_observer.dart';
 
 import 'const.dart';
+import 'src/ft_sampling.dart';
 import 'ft_mobile_agent_flutter.dart' show FTMobileFlutter;
 
 class FTRUMManager {
@@ -25,8 +26,11 @@ class FTRUMManager {
   /// [iOSAppId] app_id, apply through application monitoring console
   /// [sampleRate] Sampling rate, range [0,1], 0 means no collection, 1 means full collection, default value is 1. Scope is all View, Action, LongTask, Error data under the same session_id
   /// [sessionOnErrorSampleRate] Set error sampling rate, when session is not sampled by setSamplingRate, if error occurs during session, data from 1 minute before error can be collected, range [0,1], 0 means no collection, 1 means full collection, default value is 0. Scope is all View, Action, LongTask, Error data under the same session_id
+  /// [launchPrewarmInterval] iOS only. Native launch prewarm inference threshold in milliseconds. Omission preserves the native default 0, which disables duration inference. Requires native automatic Action tracking. Negative values and values above 9223372036854 are ignored by native. Does not replace early native prewarm detection markers.
   /// [enableNativeUserAction] Whether to perform Native Action tracking, Button click events, pure flutter applications recommend turning off
   /// [enableNativeUserView] Whether to perform Native View automatic tracking, pure Flutter applications recommend turning off
+  /// [enableNativeUserViewLoadingTime] iOS only. Automatically collect native UIKit and SwiftUI View loading time when [enableNativeUserView] is enabled. Defaults to true. Configure before RUM initialization; does not affect Flutter route timing or View tracking.
+  /// [nativeViewLoadingTimeClassNameExcludes] iOS only. Full runtime controller class names excluded from automatic loading-time collection. Exact, case-sensitive matching; no inheritance or custom View-name matching. Defaults to empty. Configure before RUM initialization.
   /// [enableNativeSwiftUIUserView] iOS only. Enable native SwiftUI automatic View tracking. Requires [enableNativeUserView].
   /// [enableNativeUserViewInFragment] Whether to automatically track Native Fragment type page data, default is false. Android only
   /// [enableNativeUserResource] Whether to perform Native Resource automatic tracking, including supported native WebSocket opening handshakes. Pure Flutter applications recommend turning off; this does not instrument Dart WebSocket traffic.
@@ -47,11 +51,16 @@ class FTRUMManager {
       {String? androidAppId,
       String? iOSAppId,
       double? sampleRate,
+      double? sessionSamplingRate,
       double? sessionOnErrorSampleRate,
+      double? sessionOnErrorSamplingRate,
       bool enableUserResource = false,
       bool enableWebSocketResource = false,
+      int? launchPrewarmInterval,
       bool? enableNativeUserAction,
       bool? enableNativeUserView,
+      bool? enableNativeUserViewLoadingTime,
+      List<String>? nativeViewLoadingTimeClassNameExcludes,
       bool? enableNativeSwiftUIUserView,
       bool? enableNativeUserViewInFragment,
       bool? enableNativeUserResource,
@@ -72,7 +81,14 @@ class FTRUMManager {
       List<String>? allowWebViewHost,
       bool? enableResourceHostIP,
       IOSCrashMonitoringType? iosCrashMonitoringType}) async {
+    validateSamplingPercentage('sessionSamplingRate', sessionSamplingRate);
+    validateSamplingPercentage(
+        'sessionOnErrorSamplingRate', sessionOnErrorSamplingRate);
     Map<String, dynamic> map = {};
+    if (sessionSamplingRate != null)
+      map['sessionSamplingRate'] = sessionSamplingRate;
+    if (sessionOnErrorSamplingRate != null)
+      map['sessionOnErrorSamplingRate'] = sessionOnErrorSamplingRate;
     if (Platform.isAndroid) {
       map["rumAppId"] = androidAppId;
     } else if (Platform.isIOS) {
@@ -80,8 +96,18 @@ class FTRUMManager {
     }
     map["sampleRate"] = sampleRate;
     map["sessionOnErrorSampleRate"] = sessionOnErrorSampleRate;
+    if (launchPrewarmInterval != null) {
+      map["launchPrewarmInterval"] = launchPrewarmInterval;
+    }
     map["enableUserAction"] = enableNativeUserAction;
     map["enableUserView"] = enableNativeUserView;
+    if (enableNativeUserViewLoadingTime != null) {
+      map["enableNativeUserViewLoadingTime"] = enableNativeUserViewLoadingTime;
+    }
+    if (nativeViewLoadingTimeClassNameExcludes != null) {
+      map["nativeViewLoadingTimeClassNameExcludes"] =
+          nativeViewLoadingTimeClassNameExcludes;
+    }
     map["enableNativeSwiftUIUserView"] = enableNativeSwiftUIUserView;
     map["enableUserViewInFragment"] = enableNativeUserViewInFragment;
     map["enableUserResource"] = enableNativeUserResource;
@@ -153,7 +179,7 @@ class FTRUMManager {
     await channel.invokeMethod(methodRumStartAction, map);
   }
 
-  /// Add action，this type of data cannot be associated with Error, Resource, LongTask data
+  /// Add action, this type of data cannot be associated with Error, Resource, LongTask data
   /// [actionName] Action name
   /// [actionType] Action type
   /// [property] Additional property parameters (optional)
@@ -190,6 +216,14 @@ class FTRUMManager {
     map["viewName"] = viewName;
     map["duration"] = duration;
     await channel.invokeMethod(methodRumCreateView, map);
+  }
+
+  /// Update the current View loading duration in nanoseconds, between start and stop.
+  Future<void> updateViewLoadingTime(int duration) async {
+    if (duration < 0)
+      throw ArgumentError.value(duration, 'duration', 'must be non-negative');
+    await channel
+        .invokeMethod(methodRumUpdateViewLoadingTime, {'duration': duration});
   }
 
   /// View end

@@ -1,4 +1,5 @@
 import 'const.dart';
+import 'src/ft_sampling.dart';
 import 'ft_mobile_agent_flutter.dart';
 
 class FTLogger {
@@ -49,18 +50,23 @@ class FTLogger {
   /// [globalContext] Custom global parameters
   Future<void> logConfig(
       {double? sampleRate,
+      double? logSamplingRate,
       bool? enableLinkRumData,
       bool? enableCustomLog,
+      bool? enableWebViewLog,
       bool? printCustomLogToConsole,
       FTLogCacheDiscard? logCacheDiscard,
       int? logCacheLimitCount,
       List<FTLogStatus>? logLevelFilters,
       Map<String, String>? globalContext}) async {
+    validateSamplingPercentage('logSamplingRate', logSamplingRate);
     Map<String, dynamic> map = {};
+    if (logSamplingRate != null) map['logSamplingRate'] = logSamplingRate;
     map["sampleRate"] = sampleRate;
     map["logType"] = logLevelFilters?.map((e) => e.index).toList();
     map["enableLinkRumData"] = enableLinkRumData;
     map["enableCustomLog"] = enableCustomLog;
+    if (enableWebViewLog != null) map["enableWebViewLog"] = enableWebViewLog;
     map["logCacheDiscard"] = logCacheDiscard?.index;
     map["logCacheLimitCount"] = logCacheLimitCount;
     map["printCustomLogToConsole"] = printCustomLogToConsole;

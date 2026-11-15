@@ -75,6 +75,7 @@ Future<void> sdkInit() async {
   );
   await FTLogger().logConfig(
     enableCustomLog: true,
+    logSamplingRate: 100,
     // logCacheLimitCount: 10000
   );
   // await FTMobileFlutter.registerInnerLogHandler((level, tag, message) {
@@ -84,12 +85,15 @@ Future<void> sdkInit() async {
   //   }
   // });
   await FTTracer().setConfig(
+      traceSamplingRate: 100,
       enableLinkRUMData: true,
       traceType: TraceType.ddTrace,
       enableAutoTrace: true); //  Trace Header in Http request
   await FTRUMManager().setConfig(
       androidAppId: appAndroidId,
       iOSAppId: appIOSId,
+      sessionSamplingRate: 100,
+      sessionOnErrorSamplingRate: 0,
       enableNativeAppUIBlock: true,
       enableLongTask: true,
       dartLongTaskThreshold: 0.1,
@@ -105,8 +109,8 @@ Future<void> sdkInit() async {
       errorMonitorType: ErrorMonitorType.all.value,
       deviceMetricsMonitorType: DeviceMetricsMonitorType.all.value);
   await FTSessionReplayManager().setConfig(FTSessionReplayConfig(
-    sampleRate: 1.0,
-    sessionReplayOnErrorSampleRate: 0.0,
+    sessionReplaySamplingRate: 100,
+    sessionReplayOnErrorSamplingRate: 0,
     touchPrivacy: FTTouchPrivacyLevel.show,
     textAndInputPrivacy: FTTextAndInputPrivacyLevel.maskSensitiveInputs,
     imagePrivacy: FTImagePrivacyLevel.maskNone,

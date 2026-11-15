@@ -13,8 +13,71 @@ import ObjectiveC
 @testable import ft_session_replay_flutter
 #endif
 @testable import GuanceSDK
+#if canImport(GuanceSessionReplay)
+import GuanceSessionReplay
+#endif
 
 final class FTSessionReplayBridgeTests: XCTestCase {
+    func testNativeReplayOwnsRepeatedConfigurationAndCoreReinitialization() throws {
+        let bridge = FTDefaultSessionReplayBridge()
+        let replay = FTRumSessionReplay.shared()
+        defer { FTSDKAgent.shutDown() }
+        var previousFeature: NSObject?
+        for runtimeID in [1, 2] {
+            let base = FTSDKConfig()
+            base.autoSync = false
+            FTSDKAgent.start(withConfigOptions: base)
+            bridge.config(["runtimeId": runtimeID, "sessionReplaySamplingRate": 100])
+            let lifecycle = FTModuleManager.sharedInstance().getRegisterService(
+                try XCTUnwrap(NSProtocolFromString("FTSessionReplayLifecycle"))) as AnyObject
+            XCTAssertTrue(lifecycle === replay)
+            let features = try XCTUnwrap(replay.value(forKey: "features") as? [String: NSObject])
+            let feature = try XCTUnwrap(features["session-replay"])
+            XCTAssertFalse(feature === previousFeature)
+            bridge.config(["runtimeId": runtimeID, "sessionReplaySamplingRate": 100])
+            let repeated = try XCTUnwrap(replay.value(forKey: "features") as? [String: NSObject])
+            XCTAssertTrue(repeated["session-replay"] === feature)
+            FTSDKAgent.shutDown()
+            let stopped = try XCTUnwrap(replay.value(forKey: "features") as? [String: NSObject])
+            XCTAssertTrue(stopped.isEmpty)
+            previousFeature = feature
+        }
+    }
+
+    func testFractionalReplaySamplingAndNewFieldPrecedence() throws {
+        let method = try XCTUnwrap(class_getInstanceMethod(FTRumSessionReplay.self,
+            NSSelectorFromString("startWithSessionReplayConfig:")))
+        var captured: [FTSessionReplayConfig] = []
+        let capture: @convention(block) (AnyObject, FTSessionReplayConfig) -> Void = { _, config in
+            captured.append(config)
+        }
+        let replacement = imp_implementationWithBlock(capture)
+        let original = method_setImplementation(method, replacement)
+        defer {
+            FTSDKAgent.shutDown()
+            method_setImplementation(method, original)
+            imp_removeBlock(replacement)
+        }
+        for context: [String: Any] in [
+            ["sampleRate": 0.9, "sessionReplaySamplingRate": 12.5,
+             "sessionReplayOnErrorSampleRate": 0.8, "sessionReplayOnErrorSamplingRate": 0],
+            ["sampleRate": 0.125, "sessionReplayOnErrorSampleRate": 0.005]
+        ] {
+            let base = FTSDKConfig()
+            base.autoSync = false
+            FTSDKAgent.start(withConfigOptions: base)
+            FTDefaultSessionReplayBridge().config(context)
+            FTSDKAgent.shutDown()
+        }
+        guard captured.count == 2 else {
+            return XCTFail("Expected two independent Replay configurations, received \(captured.count)")
+        }
+        XCTAssertEqual(captured[0].sessionReplaySamplingRate, 12.5)
+        XCTAssertEqual(captured[0].sessionReplayOnErrorSamplingRate, 0)
+        XCTAssertEqual(captured[1].sessionReplaySamplingRate, 12.5)
+        XCTAssertEqual(captured[1].sessionReplayOnErrorSamplingRate, 0.5)
+    }
+
     func testImageSaveDelegatesToSDKWithoutCurrentViewContext() throws {
         let probe = ImageResourceProbe()
         try withImageResourceProbe(probe) {

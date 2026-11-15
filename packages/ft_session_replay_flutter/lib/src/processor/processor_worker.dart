@@ -22,6 +22,7 @@ class ProcessorWorker {
   @visibleForTesting
   static const fullSnapshotInterval = Duration(seconds: 20);
 
+  int _generation = 0;
   ViewTreeSnapshot? _lastSnapshot;
   List<SRWireframe>? _lastWireframes;
   DateTime? _lastFullSnapshotAt;
@@ -30,6 +31,8 @@ class ProcessorWorker {
   final IconTextTransform _iconTextTransform = IconTextTransform();
 
   void reset() {
+    _generation++;
+    // Pause/resume resets the diff baseline, while this View's count remains cumulative.
     _lastSnapshot = null;
     _lastWireframes = null;
     _lastFullSnapshotAt = null;
@@ -40,6 +43,7 @@ class ProcessorWorker {
   }
 
   Future<void> processSnapshot(CaptureResult snapshot) async {
+    final generation = _generation;
     final viewSnapshot = snapshot.viewTreeSnapshot;
     final viewId = viewSnapshot.context.viewId;
     if (viewId == null) return;
@@ -134,6 +138,7 @@ class ProcessorWorker {
       }
     }
 
+    if (generation != _generation) return;
     _lastSnapshot = viewSnapshot;
     _lastWireframes = wireframes;
   }

@@ -15,15 +15,6 @@
 #import <GuanceSDK/FTSessionReplayConfig.h>
 #endif
 
-static NSObject *FTFlutterSessionReplayInitializationLock(void) {
-    static NSObject *lock;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        lock = [NSObject new];
-    });
-    return lock;
-}
-
 static NSObject *FTFlutterSessionReplaySampleStateLock(void) {
     static NSObject *lock;
     static dispatch_once_t onceToken;
@@ -33,11 +24,11 @@ static NSObject *FTFlutterSessionReplaySampleStateLock(void) {
     return lock;
 }
 
-static BOOL FTFlutterSessionReplayNativeInitialized = NO;
 static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
 
 @interface FTDefaultSessionReplayBridge () <FTMessageReceiver>
 @property (nonatomic, copy) NSString *externalRecorderOwner;
+@property (nonatomic, strong, nullable) NSNumber *runtimeID;
 @property (nonatomic, assign) BOOL externalRecorderActive;
 @property (nonatomic, copy, nullable) NSDictionary<NSString *, id> *sampleStateContext;
 @property (nonatomic, copy, nullable) FTSessionReplaySampleStateChangedHandler sampleStateChangedHandler;
@@ -63,15 +54,23 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
 }
 
 - (void)config:(NSDictionary<NSString *, id> *)context {
+    self.runtimeID = context[@"runtimeId"];
+    self.sampleStateContext = nil;
     FTSessionReplayConfig *config = [[FTSessionReplayConfig alloc] init];
 
-    NSNumber *sampleRate = [self numberForKey:@"sampleRate" inContext:context];
-    if (sampleRate) {
-        config.sampleRate = (int)(sampleRate.doubleValue * 100);
+    NSNumber *sessionReplaySamplingRate = [self numberForKey:@"sessionReplaySamplingRate" inContext:context];
+    NSNumber *sampleRateLegacy = [self numberForKey:@"sampleRate" inContext:context];
+    if (sessionReplaySamplingRate) {
+        config.sessionReplaySamplingRate = sessionReplaySamplingRate.floatValue;
+    } else if (sampleRateLegacy) {
+        config.sessionReplaySamplingRate = sampleRateLegacy.floatValue * 100;
     }
-    NSNumber *onErrorSampleRate = [self numberForKey:@"sessionReplayOnErrorSampleRate" inContext:context];
-    if (onErrorSampleRate) {
-        config.sessionReplayOnErrorSampleRate = (int)(onErrorSampleRate.doubleValue * 100);
+    NSNumber *sessionReplayOnErrorSamplingRate = [self numberForKey:@"sessionReplayOnErrorSamplingRate" inContext:context];
+    NSNumber *sessionReplayOnErrorSampleRateLegacy = [self numberForKey:@"sessionReplayOnErrorSampleRate" inContext:context];
+    if (sessionReplayOnErrorSamplingRate) {
+        config.sessionReplayOnErrorSamplingRate = sessionReplayOnErrorSamplingRate.floatValue;
+    } else if (sessionReplayOnErrorSampleRateLegacy) {
+        config.sessionReplayOnErrorSamplingRate = sessionReplayOnErrorSampleRateLegacy.floatValue * 100;
     }
 
     NSNumber *touchPrivacy = [self numberForKey:@"touchPrivacy" inContext:context];
@@ -89,16 +88,8 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
     config.enableSwiftUI = [[self numberForKey:@"enableSwiftUI" inContext:context] boolValue];
     config.enableLinkRUMKeys = [self stringArrayFromValue:context[@"enableLinkRUMKeys"]];
 
-    BOOL shouldInitialize = NO;
-    @synchronized (FTFlutterSessionReplayInitializationLock()) {
-        if (!FTFlutterSessionReplayNativeInitialized) {
-            FTFlutterSessionReplayNativeInitialized = YES;
-            shouldInitialize = YES;
-        }
-    }
-    if (shouldInitialize) {
-        [[FTRumSessionReplay sharedInstance] startWithSessionReplayConfig:config];
-    }
+    // Native 1.6.8 reuses an active feature and permits reinitialization after Core shutdown.
+    [[FTRumSessionReplay sharedInstance] startWithSessionReplayConfig:config];
 }
 
 - (NSDictionary<NSString *, id> *)currentRUMContext {
@@ -199,6 +190,7 @@ static NSDictionary<NSString *, id> *FTFlutterSessionReplayLastSampleState;
     NSDictionary<NSString *, id> *sampleState = @{
         @"sampled": @([message[FT_SESSION_HAS_REPLAY] boolValue]),
         @"sampledForErrorReplay": @([message[FT_RUM_KEY_SAMPLED_FOR_ERROR_REPLAY] boolValue]),
+        @"runtimeId": self.runtimeID ?: NSNull.null,
     };
     @synchronized (FTFlutterSessionReplaySampleStateLock()) {
         FTFlutterSessionReplayLastSampleState = [sampleState copy];

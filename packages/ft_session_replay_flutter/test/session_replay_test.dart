@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ft_mobile_agent_flutter/const.dart' as core;
+import 'package:ft_mobile_agent_flutter/ft_mobile_agent_flutter.dart'
+    show FTMobileFlutter;
 import 'package:ft_session_replay_flutter/ft_session_replay_flutter.dart';
 import 'package:ft_session_replay_flutter/src/const.dart';
 import 'package:ft_session_replay_flutter/src/rum_context.dart';
@@ -73,6 +76,9 @@ void main() {
       ]),
     );
     expect(lastMethodArguments, <String, dynamic>{
+      'runtimeId': (FTSessionReplayPlatform.instance
+              as FTMethodChannelSessionReplayPlatform)
+          .runtimeIdForTesting,
       'sampleRate': 0.75,
       'sessionReplayOnErrorSampleRate': 0.25,
       'touchPrivacy': FTTouchPrivacyLevel.hide.index,
@@ -91,6 +97,9 @@ void main() {
 
     expect(callResult[methodSessionReplayConfig], true);
     expect(lastMethodArguments, <String, dynamic>{
+      'runtimeId': (FTSessionReplayPlatform.instance
+              as FTMethodChannelSessionReplayPlatform)
+          .runtimeIdForTesting,
       'sampleRate': 0.0,
       'sessionReplayOnErrorSampleRate': 1.0,
       'touchPrivacy': FTTouchPrivacyLevel.hide.index,
@@ -110,6 +119,9 @@ void main() {
 
     expect(callResult[methodSessionReplayConfig], true);
     expect(lastMethodArguments, <String, dynamic>{
+      'runtimeId': (FTSessionReplayPlatform.instance
+              as FTMethodChannelSessionReplayPlatform)
+          .runtimeIdForTesting,
       'sampleRate': 0.0,
       'sessionReplayOnErrorSampleRate': 0.0,
       'touchPrivacy': FTTouchPrivacyLevel.hide.index,
@@ -130,6 +142,9 @@ void main() {
 
     expect(callResult[methodSessionReplayConfig], true);
     expect(lastMethodArguments, <String, dynamic>{
+      'runtimeId': (FTSessionReplayPlatform.instance
+              as FTMethodChannelSessionReplayPlatform)
+          .runtimeIdForTesting,
       'sampleRate': 0.0,
       'sessionReplayOnErrorSampleRate': null,
       'touchPrivacy': FTTouchPrivacyLevel.hide.index,
@@ -300,6 +315,85 @@ void main() {
     }
   });
 
+  testWidgets(
+      'pause and resume preserve the current View cumulative record count',
+      (tester) async {
+    final previousPlatform = FTSessionReplayPlatform.instance;
+    final platform = _RecordingSessionReplayPlatform();
+    FTSessionReplayPlatform.instance = platform;
+    try {
+      await tester.pumpWidget(
+        const SessionReplayCapture(
+          key: ValueKey<String>('record-count-root'),
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ),
+      );
+      await FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+      await tester.pump(FTSessionReplay.minCaptureTiming * 2);
+      await tester.pump();
+      expect(platform.recordCounts, [3]);
+
+      await FTSessionReplayManager().setCaptureActive(false);
+      await tester.pump(FTSessionReplay.minCaptureTiming * 2);
+      expect(platform.recordCounts, [3]);
+
+      await FTSessionReplayManager().setCaptureActive(true);
+      await tester.pump(FTSessionReplay.minCaptureTiming * 2);
+      await tester.pump();
+      expect(platform.recordCounts, [3, 6]);
+      expect(platform.segments, hasLength(2));
+    } finally {
+      await FTSessionReplayManager().resetForTesting();
+      FTSessionReplayPlatform.instance = previousPlatform;
+    }
+  });
+
+  testWidgets(
+      'Core shutdown and reconfiguration reattach mounted capture roots',
+      (tester) async {
+    final previousPlatform = FTSessionReplayPlatform.instance;
+    final platform = _RecordingSessionReplayPlatform();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    FTSessionReplayPlatform.instance = platform;
+    messenger.setMockMethodCallHandler(core.channel, (_) async => null);
+    try {
+      await tester.pumpWidget(
+        const SessionReplayCapture(
+          key: ValueKey<String>('reopening-root'),
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ),
+      );
+      await FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+      await tester.pump(FTSessionReplay.minCaptureTiming * 2);
+      await tester.pump();
+      expect(platform.recordCounts, [3]);
+
+      await FTMobileFlutter.shutDown();
+      await tester.pump(FTSessionReplay.minCaptureTiming * 2);
+      expect(FTSessionReplay.instance, isNull);
+      expect(platform.segments, hasLength(1));
+
+      await FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+      await tester.pump(FTSessionReplay.minCaptureTiming * 2);
+      await tester.pump();
+      expect(platform.recordCounts, [3, 3]);
+      expect(platform.segments, hasLength(2));
+    } finally {
+      await FTSessionReplayManager().resetForTesting();
+      messenger.setMockMethodCallHandler(core.channel, null);
+      FTSessionReplayPlatform.instance = previousPlatform;
+    }
+  });
+
   testWidgets('SessionReplayCapture records when config is applied after mount',
       (tester) async {
     final previousPlatform = FTSessionReplayPlatform.instance;
@@ -340,6 +434,12 @@ void main() {
 
 class _RecordingSessionReplayPlatform extends FTSessionReplayPlatform {
   final List<String> segments = <String>[];
+  final List<int> recordCounts = <int>[];
+
+  @override
+  Future<void> setRecordCount(String viewId, int count) async {
+    recordCounts.add(count);
+  }
 
   @override
   Future<bool> enable(

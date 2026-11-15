@@ -1,6 +1,9 @@
 import Flutter
 import UIKit
 import GuanceSDK
+#if canImport(ft_mobile_agent_flutter_bridge)
+import ft_mobile_agent_flutter_bridge
+#endif
 
 public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
@@ -40,6 +43,7 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
     static let METHOD_RUM_START_ACTION = "ftRumStartAction"
     static let METHOD_RUM_ADD_ACTION = "ftRumAddAction"
     static let METHOD_RUM_CREATE_VIEW = "ftRumCreateView"
+    static let METHOD_RUM_UPDATE_VIEW_LOADING_TIME = "ftRumUpdateViewLoadingTime"
     static let METHOD_RUM_START_VIEW = "ftRumStartView"
     static let METHOD_RUM_STOP_VIEW = "ftRumStopView"
     static let METHOD_RUM_ADD_ERROR = "ftRumAddError"
@@ -99,11 +103,13 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 config = FTSDKConfig(datakitUrl: datakitUrl)
             } else if let datawayUrl = datawayUrl, let cliToken = cliToken{
                 config = FTSDKConfig(datawayUrl: datawayUrl, clientToken: cliToken)
-            }else {
-                result(nil)
-                return
+            } else {
+                config = FTSDKConfig()
             }
-            
+
+            if let hosts = context["allowWebViewHost"] as? [String] {
+                config.allowWebViewHost = hosts
+            }
             if let debug = context["debug"] as? Bool {
                 config.enableSDKDebugLog = debug
             }
@@ -264,12 +270,17 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_LOG_CONFIG:
 
             let logConfig = FTLoggerConfig()
+            if let enabled = context["enableWebViewLog"] as? Bool {
+                logConfig.enableWebViewLog = enabled
+            }
             if let logCacheDiscardType = context["logCacheDiscard"] as? NSNumber {
                 logConfig.discardType = FTLogCacheDiscard(rawValue: logCacheDiscardType.intValue) ?? .discard
             }
 
-            if let sampleRate = context["sampleRate"] as? NSNumber {
-                logConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
+            if let percentage = context["logSamplingRate"] as? NSNumber {
+                logConfig.logSamplingRate = percentage.floatValue
+            } else if let probability = context["sampleRate"] as? NSNumber {
+                logConfig.logSamplingRate = probability.floatValue * 100
             }
             if let logTypeArr = context["logType"] as? [Any] {
                 logConfig.logLevelFilter = logTypeArr
@@ -310,8 +321,10 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
         case SwiftAgentPlugin.METHOD_TRACE_CONFIG:
             let traceConfig = FTTraceConfig()
-            if let sampleRate = context["sampleRate"] as? NSNumber {
-                traceConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
+            if let percentage = context["traceSamplingRate"] as? NSNumber {
+                traceConfig.traceSamplingRate = percentage.floatValue
+            } else if let probability = context["sampleRate"] as? NSNumber {
+                traceConfig.traceSamplingRate = probability.floatValue * 100
             }
             if let enableLinkRUMData = context["enableLinkRUMData"] as? Bool {
                 traceConfig.enableLinkRumData = enableLinkRUMData
@@ -340,17 +353,32 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_CONFIG:
             if let rumAppId = context["rumAppId"] as? String {
                 let rumConfig = FTRumConfig(appid: rumAppId)
-                if let sampleRate = context["sampleRate"] as? NSNumber {
-                    rumConfig.sampleRate = Int32(sampleRate.doubleValue * 100)
+                // Flutter keeps interaction-to-next-view timing disabled.
+                rumConfig.nextViewActionPredicate = nil
+                if let percentage = context["sessionSamplingRate"] as? NSNumber {
+                    rumConfig.sessionSamplingRate = percentage.floatValue
+                } else if let probability = context["sampleRate"] as? NSNumber {
+                    rumConfig.sessionSamplingRate = probability.floatValue * 100
                 }
-                if let sessionOnErrorSampleRate = context["sessionOnErrorSampleRate"] as? NSNumber {
-                    rumConfig.sessionOnErrorSampleRate = Int32(sessionOnErrorSampleRate.doubleValue * 100)
+                if let percentage = context["sessionOnErrorSamplingRate"] as? NSNumber {
+                    rumConfig.sessionOnErrorSamplingRate = percentage.floatValue
+                } else if let probability = context["sessionOnErrorSampleRate"] as? NSNumber {
+                    rumConfig.sessionOnErrorSamplingRate = probability.floatValue * 100
+                }
+                if let interval = context["launchPrewarmInterval"] as? NSNumber {
+                    rumConfig.launchPrewarmInterval = interval.intValue
                 }
                 if let enableUserAction = context["enableUserAction"] as? Bool {
                     rumConfig.enableTraceUserAction = enableUserAction
                 }
                 if let enableUserView = context["enableUserView"] as? Bool {
                     rumConfig.enableTraceUserView = enableUserView
+                }
+                if let enabled = context["enableNativeUserViewLoadingTime"] as? Bool {
+                    rumConfig.enableTraceUserViewLoadingTime = enabled
+                }
+                if let classNames = context["nativeViewLoadingTimeClassNameExcludes"] as? [String] {
+                    rumConfig.viewLoadingTimeClassNameExcludes = classNames
                 }
                 if let enableNativeSwiftUIUserView = context["enableNativeSwiftUIUserView"] as? Bool,
                    enableNativeSwiftUIUserView {
@@ -426,6 +454,13 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let property = context["property"] as? Dictionary<String, Any> ?? nil
             FTExternalDataManager.shared().addAction(actionName, actionType: actionType,property: property)
             result(nil)
+        case SwiftAgentPlugin.METHOD_RUM_UPDATE_VIEW_LOADING_TIME:
+            guard let duration = context["duration"] as? NSNumber, duration.int64Value >= 0 else {
+                result(FlutterError(code: "INVALID_ARGUMENT", message: "duration must be non-negative nanoseconds", details: nil))
+                return
+            }
+            FTExternalDataManager.shared().updateViewLoadingTime(duration)
+            result(nil)
         case SwiftAgentPlugin.METHOD_RUM_CREATE_VIEW:
             if let viewName = context["viewName"] as? String {
                 let loadDuration = context["duration"] as? NSNumber ?? NSNumber(value: -1)
@@ -435,12 +470,31 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_START_VIEW:
             if let viewName = context["viewName"] as? String {
                 let property = context["property"] as? Dictionary<String, Any> ?? nil
+                if context["isAutomatic"] as? Bool == true {
+                    guard let viewID = FTFlutterViewBridge.startView(withName: viewName, property: property) else {
+                        result(FlutterError(code: "RUM_NOT_READY", message: "Unable to start an automatic native View", details: nil))
+                        return
+                    }
+                    result(viewID)
+                    return
+                }
                 FTExternalDataManager.shared().startView(withName: viewName,property: property)
             }
             result(nil)
         case SwiftAgentPlugin.METHOD_RUM_STOP_VIEW:
             let property = context["property"] as? Dictionary<String, Any> ?? nil
-            FTExternalDataManager.shared().stopView(withProperty: property)
+            if context["isAutomatic"] as? Bool == true {
+                guard let viewID = context["viewId"] as? String, !viewID.isEmpty else {
+                    result(FlutterError(code: "INVALID_ARGUMENT", message: "Automatic View stop requires a View ID", details: nil))
+                    return
+                }
+                guard FTFlutterViewBridge.stopView(withID: viewID, property: property) else {
+                    result(FlutterError(code: "RUM_NOT_READY", message: "Unable to stop an automatic native View", details: nil))
+                    return
+                }
+            } else {
+                FTExternalDataManager.shared().stopView(withProperty: property)
+            }
             result(nil)
         case SwiftAgentPlugin.METHOD_RUM_ADD_ERROR:
             let stack = context["stack"] as? String ?? ""
@@ -630,7 +684,14 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         return true
     }
 
-    private func applyRemoteConfigOverride(model: FTRemoteConfigModel, override: [String: Any]) {
+    func applyRemoteConfigOverride(model: FTRemoteConfigModel, override: [String: Any]) {
+        if let value = override["logEnableWebViewLog"] as? Bool { model.logEnableWebViewLog = NSNumber(value: value) }
+        if let value = override["sessionReplayOnErrorSamplingRate"] as? NSNumber { model.sessionReplayOnErrorSamplingRate = value }
+        if let value = override["sessionReplaySamplingRate"] as? NSNumber { model.sessionReplaySamplingRate = value }
+        if let value = override["logSamplingRate"] as? NSNumber { model.logSamplingRate = value }
+        if let value = override["traceSamplingRate"] as? NSNumber { model.traceSamplingRate = value }
+        if let value = override["sessionOnErrorSamplingRate"] as? NSNumber { model.sessionOnErrorSamplingRate = value }
+        if let value = override["sessionSamplingRate"] as? NSNumber { model.sessionSamplingRate = value }
         if let value = override["env"] as? String { model.env = value }
         if let value = override["serviceName"] as? String { model.serviceName = value }
         if let value = override["autoSync"] as? Bool { model.autoSync = NSNumber(value: value) }

@@ -35,7 +35,7 @@ end
 
 target 'TodayDemoExtension' do
   use_modular_headers!
-  pod 'GuanceSDK/Extension', '1.6.8'
+  pod 'GuanceSDK/Extension', '1.6.9'
 end
 
 target 'FTPluginTests' do

@@ -18,7 +18,7 @@ let package = Package(
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
         .package(
             url: "https://github.com/GuanceCloud/datakit-ios.git",
-            exact: "1.6.8"
+            exact: "1.6.9"
         )
     ],
     targets: [
@@ -37,8 +37,14 @@ let package = Package(
             name: "ft_mobile_agent_flutter_impl",
             dependencies: [
                 .product(name: "FlutterFramework", package: "FlutterFramework"),
-                .product(name: "GuanceSDK", package: "datakit-ios")
+                .product(name: "GuanceSDK", package: "datakit-ios"),
+                "ft_mobile_agent_flutter_bridge"
             ]
+        ),
+        .target(
+            name: "ft_mobile_agent_flutter_bridge",
+            dependencies: [.product(name: "GuanceSDK", package: "datakit-ios")],
+            publicHeadersPath: "include"
         )
     ]
 )
