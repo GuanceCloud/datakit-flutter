@@ -3,6 +3,7 @@ package com.ft.sdk.flutter.tests
 import com.ft.sdk.FTRUMConfigManager
 import com.ft.sdk.FTSdk
 import com.ft.sdk.flutter.FTMobileAgentFlutter
+import com.ft.sdk.garble.FTHttpConfigManager
 import com.ft.sdk.garble.bean.RemoteConfigBean
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -34,7 +35,8 @@ class NativeAdaptationTest {
         invoke("ftRumConfig", mapOf("rumAppId" to "app", "allowWebViewHost" to listOf("legacy.example.com")))
         assertArrayEquals(emptyArray<String>(), FTSdk.get().baseConfig.allowWebViewHost)
         invoke("ftSetDatakitUrl", mapOf("datakitUrl" to "https://intake.example.com"))
-        assertEquals("https://intake.example.com", FTSdk.get().baseConfig.datakitUrl)
+        // Endpoint setters update the live HTTP configuration, not the initialization snapshot.
+        assertEquals("https://intake.example.com", FTHttpConfigManager.get().datakitUrl)
     }
 
     @Test fun fractionalPercentagesAndDeviceMetricsBitmask() {

@@ -1,16 +1,10 @@
 # ft_session_replay_flutter
-## Unreleased
-
-* Fixed an immediate shutdown race that could leave a late-initialized Dart Replay instance and capture timer running after Core shutdown.
-* Upgraded iOS GuanceSDK compatibility to 1.6.9 for CocoaPods and Swift Package Manager.
-
 ## 0.1.1-pre.2
 
+* Compatible with Android ft-session-replay 0.1.9, ft-sdk 1.7.6, ft-native 1.1.4, and iOS GuanceSDK/SessionReplay 1.6.9.
 * Added Swift Package Manager support for iOS alongside CocoaPods.
 * Added `sessionReplaySamplingRate` and `sessionReplayOnErrorSamplingRate` percentage fields with fractional values, explicit zero, and precedence over legacy probabilities.
 * Linked `FTMobileFlutter.shutDown()` to Dart Replay cleanup and allowed explicit reinitialization, ignoring delayed results from an old recording runtime. Requires `ft_mobile_agent_flutter >= 0.5.8-pre.1`.
-* Fixed iOS Replay image saving when no current View context is available and restored Replay SDK logging.
-* Compatible with Android ft-session-replay 0.1.9, ft-sdk 1.7.6, ft-native 1.1.4, and iOS GuanceSDK/SessionReplay 1.6.8.
 
 ---
 ## 0.1.1-dev.2
