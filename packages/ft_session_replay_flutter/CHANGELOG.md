@@ -1,6 +1,7 @@
 # ft_session_replay_flutter
 ## Unreleased
 
+* Fixed an immediate shutdown race that could leave a late-initialized Dart Replay instance and capture timer running after Core shutdown.
 * Upgraded iOS GuanceSDK compatibility to 1.6.9 for CocoaPods and Swift Package Manager.
 
 ## 0.1.1-pre.2

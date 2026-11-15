@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+* Fixed unhandled automatic View tracking errors when RUM is not ready, allowing later navigation and foreground transitions to continue tracking.
 * Added iOS `FTRUMManager().setConfig(launchPrewarmInterval)` in milliseconds to configure native launch prewarm inference; early detection markers remain native-only.
 * Added iOS native automatic View loading-time controls: `enableNativeUserViewLoadingTime` and `nativeViewLoadingTimeClassNameExcludes` in `FTRUMManager().setConfig()`.
 * Upgraded iOS GuanceSDK compatibility to 1.6.9 for CocoaPods and Swift Package Manager.

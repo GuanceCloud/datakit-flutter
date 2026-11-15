@@ -37,6 +37,83 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
+  test('navigation before RUM readiness has no unhandled error and can recover',
+      () async {
+    final errors = <Object>[];
+    var ready = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      if (call.method == methodRumStartView) {
+        if (!ready) throw PlatformException(code: 'RUM_NOT_READY');
+        return 'ready-view';
+      }
+      return null;
+    });
+    final observer = FTRouteObserver();
+    final first = PageRouteBuilder<void>(
+        settings: const RouteSettings(name: 'early'),
+        pageBuilder: (_, __, ___) => const SizedBox());
+    runZonedGuarded(() => observer.didPush(first, null),
+        (error, stack) => errors.add(error));
+    await monitor.pendingTransitions;
+    await Future<void>.delayed(Duration.zero);
+    expect(errors, isEmpty);
+    ready = true;
+    await observer.sendScreenView(
+        PageRouteBuilder<void>(
+            settings: const RouteSettings(name: 'ready'),
+            pageBuilder: (_, __, ___) => const SizedBox()),
+        first);
+    expect(
+        calls.map((c) => c.method), [methodRumStartView, methodRumStartView]);
+    await monitor.showRoute(null);
+    expect(calls.last.arguments['viewId'], 'ready-view');
+  });
+
+  test('automatic stop tolerates RUM shutdown and later starts a new View',
+      () async {
+    await monitor.showRoute('A');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == methodRumStopView) {
+        calls.add(call);
+        throw PlatformException(code: 'RUM_NOT_READY');
+      }
+      return handle(call);
+    });
+    await monitor.showRoute('B');
+    expect(calls.map((c) => c.method),
+        [methodRumStartView, methodRumStopView, methodRumStartView]);
+    expect(calls.last.arguments['viewName'], 'B');
+    messenger.setMockMethodCallHandler(channel, handle);
+    await monitor.showRoute(null);
+    expect(calls.last.arguments['viewId'], 'B-2');
+  });
+
+  test('unexpected native errors remain visible and do not block later routes',
+      () async {
+    final reports = <FlutterErrorDetails>[];
+    final previousHandler = FlutterError.onError;
+    FlutterError.onError = reports.add;
+    try {
+      messenger.setMockMethodCallHandler(channel, (_) async {
+        throw PlatformException(code: 'UNEXPECTED_FAILURE');
+      });
+      await expectLater(
+          monitor.showRoute('A'),
+          throwsA(isA<PlatformException>()
+              .having((error) => error.code, 'code', 'UNEXPECTED_FAILURE')));
+      await monitor.pendingTransitions;
+      expect(reports, hasLength(1));
+      expect((reports.single.exception as PlatformException).code,
+          'UNEXPECTED_FAILURE');
+      messenger.setMockMethodCallHandler(channel, handle);
+      await monitor.showRoute('B');
+      expect(calls.single.arguments['viewName'], 'B');
+    } finally {
+      FlutterError.onError = previousHandler;
+    }
+  });
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     test('$platform suppresses a queued route after pause and retires late IDs',
         () async {

@@ -146,12 +146,19 @@ class FTSessionReplayManager {
     _configured = false;
     _captureActive = true;
     FTSessionReplayPlatform.instance.invalidateRuntime();
-    await resetSessionReplay();
     final initialization = _initialization;
-    if (initialization != null) {
-      try {
-        await initialization;
-      } catch (_) {/* Initialization was invalidated. */}
+    try {
+      await resetSessionReplay();
+    } finally {
+      if (initialization != null) {
+        try {
+          await initialization;
+        } catch (_) {/* Initialization was invalidated. */}
+        // init may have been suspended before publishing its instance. Retire
+        // that late runtime too, before Core shutdown is allowed to finish.
+        FTSessionReplayPlatform.instance.invalidateRuntime();
+        await resetSessionReplay();
+      }
     }
   }
 

@@ -126,6 +126,47 @@ void main() {
     expect(platform.sessionReplaySampledForErrorReplay, true);
   });
 
+  test('immediate shutdown cleans an instance published after shutdown starts',
+      () async {
+    final periodicTimers = <Timer>[];
+    await runZoned(() async {
+      final starting =
+          FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+      // No event-loop turn: init is still suspended before publishing its instance.
+      expect(FTSessionReplay.instance, isNull);
+      final stopped = FTMobileFlutter.shutDown();
+      await Future.wait([starting, stopped]);
+    }, zoneSpecification: ZoneSpecification(
+      createPeriodicTimer: (self, parent, zone, duration, callback) {
+        final timer = parent.createPeriodicTimer(zone, duration, callback);
+        periodicTimers.add(timer);
+        return timer;
+      },
+    ));
+    expect(FTSessionReplay.instance, isNull);
+    expect(instancesAtCoreShutdown, [null]);
+    expect(periodicTimers.where((timer) => timer.isActive), isEmpty);
+    expect(
+        calls
+            .where((call) =>
+                call.method == methodSessionReplaySetExternalRecorderActive)
+            .map((call) => call.arguments['active']),
+        [true, false]);
+    final lateRuntimeId = calls
+        .firstWhere((call) => call.method == methodSessionReplayConfig)
+        .arguments['runtimeId'];
+    await deliver(
+        sessionReplayStateChannel, methodSessionReplaySampleStateChanged, {
+      'runtimeId': lateRuntimeId,
+      'sampled': true,
+      'sampledForErrorReplay': true
+    });
+    expect(platform.sessionReplaySampled, false);
+    expect(platform.sessionReplaySampledForErrorReplay, false);
+    await FTSessionReplayManager().setConfig(FTSessionReplayConfig());
+    expect(FTSessionReplay.instance, isNotNull);
+  });
+
   test('shutdown invalidates delayed initialization', () async {
     final enabled = Completer<void>();
     messenger.setMockMethodCallHandler(channel, (call) async {

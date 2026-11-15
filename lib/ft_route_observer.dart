@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'src/ft_route_lifecycle.dart';
 
 /// Monitor page sleep and wake
@@ -135,7 +136,15 @@ class FTLifeRecycleMonitor with WidgetsBindingObserver {
     final id = _viewId;
     _viewId = null;
     _active = false;
-    if (id != null) await FTFrameworkViewLifecycle.stop(id);
+    if (id != null) await _stopView(id);
+  }
+
+  Future<void> _stopView(String id) async {
+    try {
+      await FTFrameworkViewLifecycle.stop(id);
+    } on PlatformException catch (error) {
+      if (error.code != 'RUM_NOT_READY') rethrow;
+    }
   }
 
   Future<void> _start(int epoch) async {
@@ -143,11 +152,18 @@ class FTLifeRecycleMonitor with WidgetsBindingObserver {
     if (!_foreground || epoch != _lifecycleEpoch || name == null || _active) {
       return;
     }
-    final id = await FTFrameworkViewLifecycle.start(name);
+    String? id;
+    try {
+      id = await FTFrameworkViewLifecycle.start(name);
+    } on PlatformException catch (error) {
+      // Navigation can precede asynchronous RUM initialization.
+      if (error.code == 'RUM_NOT_READY') return;
+      rethrow;
+    }
     if (!_foreground || epoch != _lifecycleEpoch) {
       // A late native start may have arrived after the background boundary.
       // Retire its own ID; never adopt it as the resumed View.
-      if (id != null) await FTFrameworkViewLifecycle.stop(id);
+      if (id != null) await _stopView(id);
       return;
     }
     _viewId = id;
