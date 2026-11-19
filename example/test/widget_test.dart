@@ -10,6 +10,7 @@ void main() {
     expect(find.text('Plugin Example App'), findsOneWidget);
     expect(find.text('Log Output'), findsOneWidget);
     expect(find.text('RUM Data Collection'), findsOneWidget);
+    expect(find.text('WebSocket Resource Sample'), findsOneWidget);
     expect(find.text('Session Replay'), findsOneWidget);
   });
 }

@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ft_mobile_agent_flutter/ft_rum.dart';
 import 'package:ft_mobile_agent_flutter/ft_tracing.dart';
 import 'package:uuid/uuid.dart';
 
 import 'ft_http_override_config.dart';
+import 'src/network/ft_request_observation.dart';
+import 'src/network/ft_resource_reporter.dart';
+import 'src/network/ft_websocket_classifier.dart';
 
 enum _RequestMethod { get, post, delete, head, patch, put }
 
@@ -58,57 +60,6 @@ String? _resourceHttpProtocol(String url) {
   return null;
 }
 
-String _resourceTypeForHttp(String method, Map<String, String>? headers) {
-  final upperMethod = method.toUpperCase();
-  if (upperMethod == 'POST' ||
-      upperMethod == 'PUT' ||
-      upperMethod == 'DELETE') {
-    return 'native';
-  }
-
-  final contentType = _headerValue(headers, HttpHeaders.contentTypeHeader)
-      ?.split(';')
-      .first
-      .trim()
-      .toLowerCase();
-  if (contentType == null || contentType.isEmpty) {
-    return 'native';
-  }
-  if (contentType.startsWith('image/')) {
-    return 'image';
-  }
-  if (contentType.startsWith('video/') || contentType.startsWith('audio/')) {
-    return 'media';
-  }
-  if (contentType.startsWith('font/')) {
-    return 'font';
-  }
-  if (contentType == 'text/css') {
-    return 'css';
-  }
-  if (contentType == 'text/javascript' ||
-      contentType == 'text/ecmascript' ||
-      contentType == 'application/javascript' ||
-      contentType == 'application/ecmascript' ||
-      contentType == 'application/x-javascript') {
-    return 'js';
-  }
-  return 'native';
-}
-
-String? _headerValue(Map<String, String>? headers, String name) {
-  if (headers == null || headers.isEmpty) {
-    return null;
-  }
-  final lowerName = name.toLowerCase();
-  for (final entry in headers.entries) {
-    if (entry.key.toLowerCase() == lowerName) {
-      return entry.value;
-    }
-  }
-  return null;
-}
-
 Map<String, String> _collectHeaders(HttpHeaders headers) {
   final map = <String, String>{};
   headers.forEach((name, values) {
@@ -118,22 +69,63 @@ Map<String, String> _collectHeaders(HttpHeaders headers) {
 }
 
 class FTHttpOverrides extends HttpOverrides {
+  FTHttpOverrides([this.delegate]);
+
+  final HttpOverrides? delegate;
+
   @override
   HttpClient createHttpClient(SecurityContext? context) {
+    final innerClient =
+        delegate?.createHttpClient(context) ?? super.createHttpClient(context);
     if (FTHttpOverrideConfig.global.traceHeader ||
         FTHttpOverrideConfig.global.traceResource) {
-      return FTHttpClient(super.createHttpClient(context));
+      return innerClient is FTHttpClient
+          ? innerClient
+          : FTHttpClient(innerClient);
     }
-    return super.createHttpClient(context);
+    return innerClient;
+  }
+
+  @override
+  String findProxyFromEnvironment(Uri url, Map<String, String>? environment) {
+    return delegate?.findProxyFromEnvironment(url, environment) ??
+        super.findProxyFromEnvironment(url, environment);
   }
 }
 
 class FTHttpClient implements HttpClient {
   final Uuid _uuid = const Uuid();
   final HttpClient _httpClient;
-  final Set<String> _seenConnectionKeys = <String>{};
+  final Set<String> _seenConnectionKeys;
+  final FTWebSocketIntent? _webSocketIntent;
+  bool _webSocketIntentConsumed = false;
 
-  FTHttpClient(this._httpClient);
+  FTHttpClient(HttpClient httpClient)
+      : _httpClient = httpClient,
+        _seenConnectionKeys = <String>{},
+        _webSocketIntent = null;
+
+  FTHttpClient._(
+      this._httpClient, this._seenConnectionKeys, this._webSocketIntent);
+
+  factory FTHttpClient.withWebSocketIntent(
+      HttpClient httpClient, FTWebSocketIntent intent) {
+    var innerClient = httpClient;
+    var seenConnectionKeys = <String>{};
+    while (innerClient is FTHttpClient) {
+      seenConnectionKeys = innerClient._seenConnectionKeys;
+      innerClient = innerClient._httpClient;
+    }
+    return FTHttpClient._(innerClient, seenConnectionKeys, intent);
+  }
+
+  FTWebSocketIntent? _takeWebSocketIntent() {
+    if (_webSocketIntentConsumed) {
+      return null;
+    }
+    _webSocketIntentConsumed = true;
+    return _webSocketIntent;
+  }
 
   bool _markConnectionReuse(Uri uri, bool persistentConnection) {
     if (!persistentConnection) {
@@ -153,45 +145,47 @@ class FTHttpClient implements HttpClient {
   }
 
   Future<HttpClientRequest> _openUrl(String method, Uri url) async {
-    String? uniqueKey;
-    HttpClientRequest request;
-    String urlString = url.toString();
+    final intent = _takeWebSocketIntent();
+    final urlString = url.toString();
 
-    bool isUrlInTake =
+    final isUrlInTake =
         FTHttpOverrideConfig.global.isInTakeUrl?.call(urlString) ?? false;
+    final uniqueKey = !isUrlInTake && FTHttpOverrideConfig.global.traceResource
+        ? _uuid.v4()
+        : null;
+    final observation = FTRequestObservation(
+      resourceKey: uniqueKey,
+      transportUri: url,
+      originalWebSocketUri: intent?.originalWebSocketUri,
+      method: method,
+      webSocketSource: intent == null ? null : FTWebSocketIntentSource.explicit,
+    );
+    intent?.bind(observation);
+    ftResourceReporter.start(observation);
 
     try {
-      if (!isUrlInTake && FTHttpOverrideConfig.global.traceResource) {
-        uniqueKey = _uuid.v4();
-        FTRUMManager().startResource(uniqueKey);
-      }
-
       final traceHeaders = FTHttpOverrideConfig.global.traceHeader
           ? await FTTracer().getTraceHeader(urlString, key: uniqueKey)
           : {};
-      request = await _httpClient.openUrl(method, url);
+      final request = await _httpClient.openUrl(method, url);
       traceHeaders.forEach((key, value) {
         request.headers.add(key, value);
       });
-    } catch (e) {
-      if (uniqueKey != null) {
-        try {
-          FTRUMManager().stopResource(uniqueKey);
-          FTRUMManager().addResource(
-              key: uniqueKey,
-              url: urlString,
-              httpMethod: method,
-              requestHeader: {},
-              responseBody: e.toString(),
-              resourceType: _resourceTypeForHttp(method, null));
-        } catch (innerE) {}
+      return _GCHttpRequest(
+        request,
+        observation,
+        _markConnectionReuse,
+        FTHttpOverrideConfig.global.webSocketCollectionEnabled,
+      );
+    } catch (error, stackTrace) {
+      if (observation.isWebSocket) {
+        ftResourceReporter.completeWebSocketFailure(
+            observation, error, stackTrace);
+      } else {
+        ftResourceReporter.completeHttpFailure(observation, error, stackTrace);
       }
       rethrow;
     }
-
-    request = _GCHttpRequest(request, uniqueKey, url, _markConnectionReuse);
-
-    return request;
   }
 
   @override
@@ -340,73 +334,74 @@ class FTHttpClient implements HttpClient {
 }
 
 class _GCHttpRequest implements HttpClientRequest {
+  _GCHttpRequest(
+    this._request,
+    this._observation,
+    this._connectionReuseTracker,
+    this._automaticWebSocketCollectionEnabled,
+  );
+
   final HttpClientRequest _request;
-  final String? _uniqueKey;
-  final Uri _url;
+  final FTRequestObservation _observation;
   final _ConnectionReuseTracker _connectionReuseTracker;
+  final bool _automaticWebSocketCollectionEnabled;
   int _requestBodyBytes = 0;
   bool? _connectionReusedCache;
 
-  _GCHttpRequest(
-      this._request, this._uniqueKey, this._url, this._connectionReuseTracker);
-
   @override
   Future<HttpClientResponse> get done {
-    final innerFuture = _request.done;
-    return innerFuture.then((value) {
-      final requestHeaders = _collectHeaders(_request.headers);
-      return _FTHttpResponse(
-        value,
-        _uniqueKey,
-        _url.toString(),
-        method,
-        requestHeaders,
-        _requestSize(requestHeaders),
-        _connectionReused(),
-      );
-    }, onError: (e, st) {
-      _onStreamError(e, st);
-      throw e;
-    });
+    _prepareForSend();
+    return _wrapResponse(_request.done);
   }
 
   @override
   Future<HttpClientResponse> close() {
-    return _request.close().then((value) {
-      final requestHeaders = _collectHeaders(_request.headers);
-      return _FTHttpResponse(
-        value,
-        _uniqueKey,
-        _url.toString(),
-        method,
-        requestHeaders,
-        _requestSize(requestHeaders),
-        _connectionReused(),
+    _prepareForSend();
+    return _wrapResponse(_request.close());
+  }
+
+  Future<HttpClientResponse> _wrapResponse(
+      Future<HttpClientResponse> responseFuture) {
+    return responseFuture.then((response) {
+      final responseHeaders = _collectHeaders(response.headers);
+      _observation.recordResponse(
+        status: response.statusCode,
+        headers: responseHeaders,
+        httpProtocol:
+            _resourceHttpProtocol(_observation.transportUri.toString()),
+        reusedConnection: _connectionReused() && response.persistentConnection,
       );
-    }, onError: (e, st) async {
-      _onStreamError(e, st);
-      throw e;
+      return _FTHttpResponse(response, _observation);
+    }, onError: (Object error, StackTrace stackTrace) {
+      _completeFailure(error, stackTrace);
+      Error.throwWithStackTrace(error, stackTrace);
     });
   }
 
-  void _onStreamError(Object e, StackTrace? st) {
-    try {
-      if (_uniqueKey != null) {
-        final requestHeaders = _collectHeaders(_request.headers);
-        FTRUMManager().stopResource(_uniqueKey!);
-        FTRUMManager().addResource(
-            key: _uniqueKey!,
-            url: _url.toString(),
-            httpMethod: method,
-            requestHeader: requestHeaders,
-            responseBody: e.toString(),
-            resourceType: _resourceTypeForHttp(method, null),
-            metrics: FTRUMResourceMetrics(
-              requestSize: _requestSize(requestHeaders),
-              reusedConnection: _connectionReused(),
-            ));
-      }
-    } catch (e) {}
+  void _prepareForSend() {
+    final requestHeaders = _collectHeaders(_request.headers);
+    _observation.recordRequest(
+      headers: requestHeaders,
+      size: _requestSize(requestHeaders),
+      reusedConnection: _connectionReused(),
+    );
+    if (_observation.webSocketSource == FTWebSocketIntentSource.explicit) {
+      _observation.markWebSocket(FTWebSocketIntentSource.explicit);
+    } else if (_automaticWebSocketCollectionEnabled &&
+        isWebSocketHandshakeRequest(method, requestHeaders)) {
+      _observation.markWebSocket(FTWebSocketIntentSource.automatic);
+    } else {
+      _observation.markHttp();
+    }
+  }
+
+  void _completeFailure(Object error, StackTrace? stackTrace) {
+    if (_observation.isWebSocket) {
+      ftResourceReporter.completeWebSocketFailure(
+          _observation, error, stackTrace);
+    } else {
+      ftResourceReporter.completeHttpFailure(_observation, error, stackTrace);
+    }
   }
 
   int _requestSize(Map<String, String> requestHeaders) {
@@ -419,8 +414,8 @@ class _GCHttpRequest implements HttpClientRequest {
   }
 
   bool _connectionReused() {
-    return _connectionReusedCache ??=
-        _connectionReuseTracker(_url, _request.persistentConnection);
+    return _connectionReusedCache ??= _connectionReuseTracker(
+        _observation.transportUri, _request.persistentConnection);
   }
 
   void _addRequestBodyBytes(int bytes) {
@@ -466,8 +461,22 @@ class _GCHttpRequest implements HttpClientRequest {
   set persistentConnection(bool value) => _request.persistentConnection = value;
 
   @override
-  void abort([Object? exception, StackTrace? stackTrace]) =>
-      _request.abort(exception, stackTrace);
+  void abort([Object? exception, StackTrace? stackTrace]) {
+    try {
+      if (!_observation.completed) {
+        _prepareForSend();
+        _completeFailure(
+          exception ??
+              HttpException('HTTP request aborted',
+                  uri: _observation.transportUri),
+          stackTrace ?? StackTrace.current,
+        );
+      }
+    } catch (_) {
+      // Instrumentation must not alter request abort behavior.
+    }
+    _request.abort(exception, stackTrace);
+  }
 
   @override
   void add(List<int> data) {
@@ -531,106 +540,89 @@ class _GCHttpRequest implements HttpClientRequest {
 }
 
 class _FTHttpResponse extends Stream<List<int>> implements HttpClientResponse {
-  final HttpClientResponse response;
-  final String? uniqueKey;
-  Object? _lastError;
-  String url;
-  String method;
-  Map<String, String> requestHeaders;
-  int requestSize;
-  bool connectionReused;
+  _FTHttpResponse(this.response, this._observation);
 
-  _FTHttpResponse(this.response, this.uniqueKey, this.url, this.method,
-      this.requestHeaders, this.requestSize, this.connectionReused);
+  final HttpClientResponse response;
+  final FTRequestObservation _observation;
+  Object? _lastError;
+  StackTrace? _lastStackTrace;
 
   @override
   StreamSubscription<List<int>> listen(void Function(List<int> event)? onData,
       {Function? onError, void Function()? onDone, bool? cancelOnError}) {
-    List<int> bodyBytes = [];
-    void Function(List<int> event)? func = (event) {
-      if (onData != null) {
-        // read bytes limit
+    final bodyBytes = <int>[];
+    return response.listen(
+      (event) {
         if (bodyBytes.length <= responseReadLimit) {
           bodyBytes.addAll(event);
         }
-        onData.call(event);
-      }
-    };
-    return response.listen(
-      func,
+        onData?.call(event);
+      },
       cancelOnError: cancelOnError,
-      onError: (e, st) {
-        _onError(e, st);
-        if (onError == null) {
-          return;
+      onError: (Object error, StackTrace stackTrace) {
+        _lastError = error;
+        _lastStackTrace = stackTrace;
+        if (_observation.isWebSocket) {
+          ftResourceReporter.completeWebSocketFailure(
+              _observation, error, stackTrace);
+        } else if (cancelOnError == true) {
+          _completeHttp(null);
         }
         if (onError is void Function(Object, StackTrace)) {
-          onError(e, st);
-        } else {
-          assert(onError is void Function(Object));
-          onError(e);
+          onError(error, stackTrace);
+        } else if (onError is void Function(Object)) {
+          onError(error);
         }
       },
       onDone: () {
-        try {
-          String body = utf8.decode(bodyBytes, allowMalformed: true);
-          _onFinish(body, null, null);
-          bodyBytes.clear();
-        } on FormatException catch (_) {
-          // baseLog.LogUtils().e(e.message);
-          _onFinish("", null, null);
+        if (!_observation.isWebSocket) {
+          _completeHttp(utf8.decode(bodyBytes, allowMalformed: true));
         }
-        if (onDone != null) {
-          onDone();
-        }
+        bodyBytes.clear();
+        onDone?.call();
       },
     );
   }
 
-  void _onError(Object error, StackTrace? stackTrace) {
-    _lastError = error;
+  void _completeHttp(String? body) {
+    ftResourceReporter.completeHttpResponse(
+      _observation,
+      responseBody: body,
+      error: _lastError,
+      stackTrace: _lastStackTrace,
+      resourceSize: contentLength >= 0 ? contentLength : null,
+    );
   }
 
-  void _onFinish(String? body, Object? error, StackTrace? stackTrace) {
+  @override
+  Future<Socket> detachSocket() async {
+    _observation.detachStarted = true;
     try {
-      if (uniqueKey != null) {
-        final statusCode = response.statusCode;
-        final responseHeaders = _collectHeaders(response.headers);
-        final resourceType = _resourceTypeForHttp(method, responseHeaders);
-        final metrics = FTRUMResourceMetrics(
-          requestSize: requestSize,
-          resourceHttpProtocol: _resourceHttpProtocol(url),
-          reusedConnection: connectionReused && response.persistentConnection,
+      final socket = await response.detachSocket();
+      if (_observation.isWebSocket) {
+        final result = classifyWebSocketHandshake(
+          statusCode: _observation.responseStatus ?? response.statusCode,
+          requestHeaders: _observation.requestHeaders,
+          responseHeaders: _observation.responseHeaders,
         );
-        FTRUMManager().stopResource(uniqueKey!);
-        if (_lastError != null) {
-          FTRUMManager().addResource(
-              key: uniqueKey!,
-              url: url,
-              requestHeader: requestHeaders,
-              httpMethod: method,
-              responseHeader: responseHeaders,
-              resourceStatus: statusCode,
-              resourceSize: contentLength,
-              responseBody: _lastError.toString(),
-              resourceType: resourceType,
-              metrics: metrics);
-        } else {
-          FTRUMManager().addResource(
-            key: uniqueKey!,
-            url: url,
-            requestHeader: requestHeaders,
-            httpMethod: method,
-            responseHeader: responseHeaders,
-            resourceStatus: statusCode,
-            resourceSize: contentLength,
-            responseBody: body ?? "",
-            resourceType: resourceType,
-            metrics: metrics,
-          );
-        }
+        ftResourceReporter.completeWebSocketResponse(_observation, result);
+      } else {
+        _completeHttp(null);
       }
-    } catch (e) {}
+      return socket;
+    } catch (error, stackTrace) {
+      if (_observation.isWebSocket) {
+        ftResourceReporter.completeWebSocketFailure(
+            _observation, error, stackTrace);
+      } else {
+        ftResourceReporter.completeHttpResponse(
+          _observation,
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -648,11 +640,6 @@ class _FTHttpResponse extends Stream<List<int>> implements HttpClientResponse {
 
   @override
   List<Cookie> get cookies => response.cookies;
-
-  @override
-  Future<Socket> detachSocket() {
-    return response.detachSocket();
-  }
 
   @override
   HttpHeaders get headers => response.headers;

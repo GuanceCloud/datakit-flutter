@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 import '../ft_session_replay_flutter.dart';
 import 'capture/recorder.dart';
@@ -13,10 +12,16 @@ import 'session_replay_internal.dart';
 import 'session_replay_platform.dart';
 
 @internal
-void resetSessionReplay() {
-  FTSessionReplay._instance?._stop();
-  FTSessionReplay._instance = null;
-  FTSessionReplay._instanceNotifier.value = null;
+Future<void> resetSessionReplay() async {
+  final replay = FTSessionReplay._instance;
+  try {
+    await replay?._stop();
+  } finally {
+    if (identical(FTSessionReplay._instance, replay)) {
+      FTSessionReplay._instance = null;
+      FTSessionReplay._instanceNotifier.value = null;
+    }
+  }
 }
 
 class FTSessionReplay {
@@ -33,9 +38,7 @@ class FTSessionReplay {
       _instanceNotifier;
 
   @visibleForTesting
-  static void resetForTesting() {
-    resetSessionReplay();
-  }
+  static Future<void> resetForTesting() => resetSessionReplay();
 
   final FTSessionReplayConfig _configuration;
   @internal
@@ -48,6 +51,9 @@ class FTSessionReplay {
 
   int _errorCounter = 0;
   bool _newFrameBuilt = true;
+  bool _captureActive = false;
+  bool _externalRecorderActive = false;
+  bool _stopped = false;
   String? _lastHasReplayViewId;
   Timer? _captureTimer;
 
@@ -55,12 +61,21 @@ class FTSessionReplay {
   static Future<FTSessionReplay> init(
     FTSessionReplayConfig configuration, {
     FTSessionReplayLogger logger = const FTSessionReplayLogger(),
+    bool captureActive = true,
   }) async {
-    _instance?._stop();
+    await _instance?._stop();
     final replay = FTSessionReplay._(configuration, logger);
     _instance = replay;
     _instanceNotifier.value = replay;
-    await replay._start();
+    try {
+      await replay._start(captureActive: captureActive);
+    } catch (_) {
+      if (identical(_instance, replay)) {
+        _instance = null;
+        _instanceNotifier.value = null;
+      }
+      rethrow;
+    }
     return replay;
   }
 
@@ -113,14 +128,48 @@ class FTSessionReplay {
     _newFrameBuilt = true;
   }
 
-  void _stop() {
+  Future<void> setCaptureActive(bool active) async {
+    if (_stopped) return;
+    if (_captureActive == active && _externalRecorderActive == active) return;
+
+    if (active) {
+      await _setExternalRecorderActive(true);
+      if (_stopped) {
+        await _setExternalRecorderActive(false);
+        return;
+      }
+      _captureActive = true;
+      _newFrameBuilt = true;
+      _startPeriodicCapture();
+      return;
+    }
+
+    _captureActive = false;
+    _captureTimer?.cancel();
+    _captureTimer = null;
+    _processor.reset();
+    await _setExternalRecorderActive(false);
+  }
+
+  Future<void> _setExternalRecorderActive(bool active) async {
+    if (_externalRecorderActive == active) return;
+    await FTSessionReplayPlatform.instance.setExternalRecorderActive(active);
+    _externalRecorderActive = active;
+  }
+
+  Future<void> _stop() async {
+    if (_stopped) return;
+    _stopped = true;
+    _captureActive = false;
     FTSessionReplayPlatform.instance.setSampleStateChangedHandler(null);
     _captureTimer?.cancel();
     _captureTimer = null;
     _processor.stop();
+    _processor.reset();
+    await _setExternalRecorderActive(false);
   }
 
-  Future<void> _start() async {
+  Future<void> _start({required bool captureActive}) async {
     final platform = FTSessionReplayPlatform.instance;
     var success = false;
     platform.setSampleStateChangedHandler(_onSampleStateChanged);
@@ -131,20 +180,26 @@ class FTSessionReplay {
         });
       });
     } catch (_) {
-      platform.setSampleStateChangedHandler(null);
+      await _stop();
       rethrow;
     }
 
-    if (!success) {
-      platform.setSampleStateChangedHandler(null);
-      return;
+    if (!success || _stopped) {
+      await _stop();
+      throw StateError(
+          'Session Replay initialization was rejected or invalidated');
     }
 
-    await _processor.start();
-    _startPeriodicCapture();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _newFrameBuilt = true;
-    });
+    try {
+      await _processor.start();
+      await setCaptureActive(captureActive);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _newFrameBuilt = true;
+      });
+    } catch (_) {
+      await _stop();
+      rethrow;
+    }
   }
 
   void _startPeriodicCapture() {
@@ -159,6 +214,7 @@ class FTSessionReplay {
             _processor.reset();
           } else {
             final context = await platform.getCurrentContext();
+            if (_stopped || !_captureActive) return;
             if (context == null) {
               await _onContextChanged(null);
               _processor.reset();
@@ -168,7 +224,7 @@ class FTSessionReplay {
               );
               await _onContextChanged(context);
               final captureResult = await _recorder.performCapture();
-              if (captureResult != null) {
+              if (!_stopped && _captureActive && captureResult != null) {
                 _processor.process(captureResult);
               }
             }
@@ -191,7 +247,7 @@ class FTSessionReplay {
               null,
               null,
             );
-            timer.cancel();
+            await _stop();
             shouldWatchForNextFrame = false;
           }
         }

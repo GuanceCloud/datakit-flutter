@@ -7,7 +7,7 @@
 //
 
 import Foundation
-import FTMobileSDK
+import GuanceSDK
 class InheritHttpEngine:FTURLSessionDelegate {
 
     var session:URLSession?

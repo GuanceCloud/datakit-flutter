@@ -5,6 +5,7 @@ AGENTS.md
 build/
 coverage/
 docs/
+scripts/
 example/
 example/analysis_options.yaml
 example/config/

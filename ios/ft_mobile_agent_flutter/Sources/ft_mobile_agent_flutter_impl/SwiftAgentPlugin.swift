@@ -1,9 +1,16 @@
 import Flutter
 import UIKit
-import FTMobileSDK
+import GuanceSDK
+#if canImport(ft_mobile_agent_flutter_bridge)
+import ft_mobile_agent_flutter_bridge
+#endif
 
 public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
+    private static let configurationObserverLock = NSLock()
+    private static var registrationConfigurationObserver: FTConfigurationObserver?
+
+    private let configurationObserver: FTConfigurationObserver?
     private var channel: FlutterMethodChannel?
     private var remoteConfigurationEnabled = false
     private var remoteConfigMiniUpdateInterval = 12 * 60 * 60
@@ -36,6 +43,7 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
     static let METHOD_RUM_START_ACTION = "ftRumStartAction"
     static let METHOD_RUM_ADD_ACTION = "ftRumAddAction"
     static let METHOD_RUM_CREATE_VIEW = "ftRumCreateView"
+    static let METHOD_RUM_UPDATE_VIEW_LOADING_TIME = "ftRumUpdateViewLoadingTime"
     static let METHOD_RUM_START_VIEW = "ftRumStartView"
     static let METHOD_RUM_STOP_VIEW = "ftRumStopView"
     static let METHOD_RUM_ADD_ERROR = "ftRumAddError"
@@ -48,9 +56,33 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
     static let METHOD_GET_TRACE_HEADER = "ftTraceGetHeader"
 
 
+    public override convenience init() {
+        self.init(configurationObserver: nil)
+    }
+
+    public init(configurationObserver: FTConfigurationObserver?) {
+        self.configurationObserver = configurationObserver
+        super.init()
+    }
+
+    /// Set before plugin registration to observe configurations in a diagnostic host.
+    /// Existing instances keep their observer; directly initialized instances are unaffected.
+    public static func setConfigurationObserverForRegistration(_ observer: FTConfigurationObserver?) {
+        configurationObserverLock.lock()
+        registrationConfigurationObserver = observer
+        configurationObserverLock.unlock()
+    }
+
+    static func makeRegistrationInstance() -> SwiftAgentPlugin {
+        configurationObserverLock.lock()
+        let observer = registrationConfigurationObserver
+        configurationObserverLock.unlock()
+        return SwiftAgentPlugin(configurationObserver: observer)
+    }
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "ft_mobile_agent_flutter", binaryMessenger: registrar.messenger())
-        let instance = SwiftAgentPlugin()
+        let instance = makeRegistrationInstance()
         instance.channel = channel
         registrar.addMethodCallDelegate(instance, channel: channel)
     }
@@ -66,16 +98,18 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let datakitUrl = context["datakitUrl"] as? String
             let datawayUrl = context["datawayUrl"] as? String
             let cliToken = context["cliToken"] as? String
-            let config: FTMobileConfig
+            let config: FTSDKConfig
             if let datakitUrl = datakitUrl {
-                config = FTMobileConfig(datakitUrl: datakitUrl)
+                config = FTSDKConfig(datakitUrl: datakitUrl)
             } else if let datawayUrl = datawayUrl, let cliToken = cliToken{
-                config = FTMobileConfig(datawayUrl: datawayUrl, clientToken: cliToken)
-            }else {
-                result(nil)
-                return
+                config = FTSDKConfig(datawayUrl: datawayUrl, clientToken: cliToken)
+            } else {
+                config = FTSDKConfig()
             }
-            
+
+            if let hosts = context["allowWebViewHost"] as? [String] {
+                config.allowWebViewHost = hosts
+            }
             if let debug = context["debug"] as? Bool {
                 config.enableSDKDebugLog = debug
             }
@@ -173,11 +207,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
             }
             FTMobileAgent.start(withConfigOptions: config)
-#if FT_SDK_TESTING
-            result(test("validateBase:",context,config))
-#else
+            configurationObserver?(.base(context: context, config: config))
             result(nil)
-#endif
         case SwiftAgentPlugin.METHOD_FLUSH_SYNC_DATA:
             FTMobileAgent.sharedInstance().flushSyncData()
             result(nil)
@@ -239,12 +270,17 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_LOG_CONFIG:
 
             let logConfig = FTLoggerConfig()
+            if let enabled = context["enableWebViewLog"] as? Bool {
+                logConfig.enableWebViewLog = enabled
+            }
             if let logCacheDiscardType = context["logCacheDiscard"] as? NSNumber {
                 logConfig.discardType = FTLogCacheDiscard(rawValue: logCacheDiscardType.intValue) ?? .discard
             }
 
-            if let sampleRate = context["sampleRate"] as? NSNumber {
-                logConfig.samplerate = Int32(sampleRate.doubleValue * 100)
+            if let percentage = context["logSamplingRate"] as? NSNumber {
+                logConfig.logSamplingRate = percentage.floatValue
+            } else if let probability = context["sampleRate"] as? NSNumber {
+                logConfig.logSamplingRate = probability.floatValue * 100
             }
             if let logTypeArr = context["logType"] as? [Any] {
                 logConfig.logLevelFilter = logTypeArr
@@ -267,11 +303,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 logConfig.globalContext = globalContext
             }
             FTMobileAgent.sharedInstance().startLogger(withConfigOptions: logConfig)
-#if FT_SDK_TESTING
-            result(test("validateLog:",context,logConfig))
-#else
+            configurationObserver?(.log(context: context, config: logConfig))
             result(nil)
-#endif
         case SwiftAgentPlugin.METHOD_LOGGING:
             if let content = context["content"] as? String {
                 let status = context["status"] as? NSNumber ?? NSNumber(value: 0)
@@ -288,8 +321,10 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
 
         case SwiftAgentPlugin.METHOD_TRACE_CONFIG:
             let traceConfig = FTTraceConfig()
-            if let sampleRate = context["sampleRate"] as? NSNumber {
-                traceConfig.samplerate = Int32(sampleRate.doubleValue * 100)
+            if let percentage = context["traceSamplingRate"] as? NSNumber {
+                traceConfig.traceSamplingRate = percentage.floatValue
+            } else if let probability = context["sampleRate"] as? NSNumber {
+                traceConfig.traceSamplingRate = probability.floatValue * 100
             }
             if let enableLinkRUMData = context["enableLinkRUMData"] as? Bool {
                 traceConfig.enableLinkRumData = enableLinkRUMData
@@ -301,11 +336,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 traceConfig.networkTraceType = FTNetworkTraceType(rawValue: traceType.uintValue)!
             }
             FTMobileAgent.sharedInstance().startTrace(withConfigOptions: traceConfig)
-#if FT_SDK_TESTING
-            result(test("validateTrace:",context,traceConfig))
-#else
+            configurationObserver?(.trace(context: context, config: traceConfig))
             result(nil)
-#endif
         case SwiftAgentPlugin.METHOD_GET_TRACE_HEADER:
             let urlStr = context["url"] as! String
             let key = context["key"] as? String
@@ -321,17 +353,32 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_CONFIG:
             if let rumAppId = context["rumAppId"] as? String {
                 let rumConfig = FTRumConfig(appid: rumAppId)
-                if let sampleRate = context["sampleRate"] as? NSNumber {
-                    rumConfig.samplerate = Int32(sampleRate.doubleValue * 100)
+                // Flutter keeps interaction-to-next-view timing disabled.
+                rumConfig.nextViewActionPredicate = nil
+                if let percentage = context["sessionSamplingRate"] as? NSNumber {
+                    rumConfig.sessionSamplingRate = percentage.floatValue
+                } else if let probability = context["sampleRate"] as? NSNumber {
+                    rumConfig.sessionSamplingRate = probability.floatValue * 100
                 }
-                if let sessionOnErrorSampleRate = context["sessionOnErrorSampleRate"] as? NSNumber {
-                    rumConfig.sessionOnErrorSampleRate = Int32(sessionOnErrorSampleRate.doubleValue * 100)
+                if let percentage = context["sessionOnErrorSamplingRate"] as? NSNumber {
+                    rumConfig.sessionOnErrorSamplingRate = percentage.floatValue
+                } else if let probability = context["sessionOnErrorSampleRate"] as? NSNumber {
+                    rumConfig.sessionOnErrorSamplingRate = probability.floatValue * 100
+                }
+                if let interval = context["launchPrewarmInterval"] as? NSNumber {
+                    rumConfig.launchPrewarmInterval = interval.intValue
                 }
                 if let enableUserAction = context["enableUserAction"] as? Bool {
                     rumConfig.enableTraceUserAction = enableUserAction
                 }
                 if let enableUserView = context["enableUserView"] as? Bool {
                     rumConfig.enableTraceUserView = enableUserView
+                }
+                if let enabled = context["enableNativeUserViewLoadingTime"] as? Bool {
+                    rumConfig.enableTraceUserViewLoadingTime = enabled
+                }
+                if let classNames = context["nativeViewLoadingTimeClassNameExcludes"] as? [String] {
+                    rumConfig.viewLoadingTimeClassNameExcludes = classNames
                 }
                 if let enableNativeSwiftUIUserView = context["enableNativeSwiftUIUserView"] as? Bool,
                    enableNativeSwiftUIUserView {
@@ -390,11 +437,8 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
 
                 FTMobileAgent.sharedInstance().startRum(withConfigOptions: rumConfig)
-#if FT_SDK_TESTING
-                result(test("validateRUM:",context,rumConfig))
-#else
+                configurationObserver?(.rum(context: context, config: rumConfig))
                 result(nil)
-#endif
                 return
             }
             result(nil)
@@ -410,6 +454,13 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let property = context["property"] as? Dictionary<String, Any> ?? nil
             FTExternalDataManager.shared().addAction(actionName, actionType: actionType,property: property)
             result(nil)
+        case SwiftAgentPlugin.METHOD_RUM_UPDATE_VIEW_LOADING_TIME:
+            guard let duration = context["duration"] as? NSNumber, duration.int64Value >= 0 else {
+                result(FlutterError(code: "INVALID_ARGUMENT", message: "duration must be non-negative nanoseconds", details: nil))
+                return
+            }
+            FTExternalDataManager.shared().updateViewLoadingTime(duration)
+            result(nil)
         case SwiftAgentPlugin.METHOD_RUM_CREATE_VIEW:
             if let viewName = context["viewName"] as? String {
                 let loadDuration = context["duration"] as? NSNumber ?? NSNumber(value: -1)
@@ -419,12 +470,31 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         case SwiftAgentPlugin.METHOD_RUM_START_VIEW:
             if let viewName = context["viewName"] as? String {
                 let property = context["property"] as? Dictionary<String, Any> ?? nil
+                if context["isAutomatic"] as? Bool == true {
+                    guard let viewID = FTFlutterViewBridge.startView(withName: viewName, property: property) else {
+                        result(FlutterError(code: "RUM_NOT_READY", message: "Unable to start an automatic native View", details: nil))
+                        return
+                    }
+                    result(viewID)
+                    return
+                }
                 FTExternalDataManager.shared().startView(withName: viewName,property: property)
             }
             result(nil)
         case SwiftAgentPlugin.METHOD_RUM_STOP_VIEW:
             let property = context["property"] as? Dictionary<String, Any> ?? nil
-            FTExternalDataManager.shared().stopView(withProperty: property)
+            if context["isAutomatic"] as? Bool == true {
+                guard let viewID = context["viewId"] as? String, !viewID.isEmpty else {
+                    result(FlutterError(code: "INVALID_ARGUMENT", message: "Automatic View stop requires a View ID", details: nil))
+                    return
+                }
+                guard FTFlutterViewBridge.stopView(withID: viewID, property: property) else {
+                    result(FlutterError(code: "RUM_NOT_READY", message: "Unable to stop an automatic native View", details: nil))
+                    return
+                }
+            } else {
+                FTExternalDataManager.shared().stopView(withProperty: property)
+            }
             result(nil)
         case SwiftAgentPlugin.METHOD_RUM_ADD_ERROR:
             let stack = context["stack"] as? String ?? ""
@@ -454,6 +524,11 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
             let urlStr = context["url"] as! String
             let resourceMethod = context["resourceMethod"] as! String
             let requestHeader = context["requestHeader"] as! Dictionary<String, Any>
+            let webSocketHandshake = context["webSocketHandshake"] as? Bool ?? false
+            let webSocketHandshakeState = context["webSocketHandshakeState"] as? String
+            let forceNetworkError = context["forceNetworkError"] as? Bool ?? false
+            let errorMessage = context["errorMessage"] as? String
+            let errorStack = context["errorStack"] as? String
 
             if let url = URL.init(string: urlStr) {
                 let content = FTResourceContentModel.init()
@@ -463,6 +538,10 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 if let resourceType = context["resourceType"] as? String {
                     content.resourceType = resourceType
                 }
+                if webSocketHandshake {
+                    content.webSocketHandshake = true
+                    content.webSocketHandshakeState = webSocketHandshakeState
+                }
                 if let responseHeader = context["responseHeader"] as? Dictionary<String, Any> {
                     content.responseHeader = responseHeader
                 }
@@ -471,6 +550,28 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
                 }
                 if let resourceStatus = context["resourceStatus"] as? NSNumber {
                     content.httpStatusCode = resourceStatus.intValue
+                } else if webSocketHandshake {
+                    content.httpStatusCode = 0
+                }
+                let webSocketFailed = webSocketHandshake && webSocketHandshakeState == "failed"
+                let hasResourceError = errorMessage != nil || errorStack != nil
+                if forceNetworkError || webSocketFailed || hasResourceError {
+                    let defaultMessage = webSocketHandshake
+                        ? "WebSocket handshake failed"
+                        : "Resource request failed"
+                    let message = errorMessage ?? errorStack ?? defaultMessage
+                    let errorDomain = webSocketHandshake
+                        ? "ft_mobile_agent_flutter.websocket"
+                        : "ft_mobile_agent_flutter.resource"
+                    content.errorMessage = message
+                    content.error = NSError(
+                        domain: errorDomain,
+                        code: 0,
+                        userInfo: [NSLocalizedDescriptionKey: message]
+                    )
+                    if let errorStack = errorStack, !errorStack.isEmpty {
+                        content.responseBody = errorStack
+                    }
                 }
                 var metrics: FTResourceMetricsModel? = nil
                 if let metricsContext = context["metrics"] as? Dictionary<String, Any>, !metricsContext.isEmpty {
@@ -583,7 +684,14 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         return true
     }
 
-    private func applyRemoteConfigOverride(model: FTRemoteConfigModel, override: [String: Any]) {
+    func applyRemoteConfigOverride(model: FTRemoteConfigModel, override: [String: Any]) {
+        if let value = override["logEnableWebViewLog"] as? Bool { model.logEnableWebViewLog = NSNumber(value: value) }
+        if let value = override["sessionReplayOnErrorSamplingRate"] as? NSNumber { model.sessionReplayOnErrorSamplingRate = value }
+        if let value = override["sessionReplaySamplingRate"] as? NSNumber { model.sessionReplaySamplingRate = value }
+        if let value = override["logSamplingRate"] as? NSNumber { model.logSamplingRate = value }
+        if let value = override["traceSamplingRate"] as? NSNumber { model.traceSamplingRate = value }
+        if let value = override["sessionOnErrorSamplingRate"] as? NSNumber { model.sessionOnErrorSamplingRate = value }
+        if let value = override["sessionSamplingRate"] as? NSNumber { model.sessionSamplingRate = value }
         if let value = override["env"] as? String { model.env = value }
         if let value = override["serviceName"] as? String { model.serviceName = value }
         if let value = override["autoSync"] as? Bool { model.autoSync = NSNumber(value: value) }
@@ -609,21 +717,4 @@ public class SwiftAgentPlugin: NSObject, FlutterPlugin {
         if let value = override["logLevelFilters"] as? [String] { model.logLevelFilters = value }
         if let value = override["logEnableCustomLog"] as? Bool { model.logEnableCustomLog = NSNumber(value: value) }
     }
-#if FT_SDK_TESTING
-    func test(_ selectorName:String,_ context:[String:Any],_ config:Any)->Bool{
-        if let validatorClass = NSClassFromString("FTTest.FTTypeValidator") as? NSObject.Type {
-            let selector = NSSelectorFromString(selectorName)
-            if validatorClass.responds(to: selector) {
-                let param:[String : Any] = ["context":context,"config":config]
-                let res = validatorClass.perform(selector, with: param)?
-                    .takeUnretainedValue()
-                if let res = res as? Bool {
-                    return res
-                }
-            }
-        }
-        return false
-    }
-#endif
-
 }

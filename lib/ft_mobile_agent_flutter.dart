@@ -4,6 +4,7 @@ import 'package:ft_mobile_agent_flutter/version.dart';
 
 import 'const.dart';
 import 'ft_http_override_config.dart';
+import 'src/ft_sdk_lifecycle.dart';
 
 export 'ft_http_client.dart';
 export 'ft_logger.dart';
@@ -11,6 +12,7 @@ export 'ft_rum_long_task_observer.dart';
 export 'ft_route_observer.dart';
 export 'ft_rum.dart';
 export 'ft_tracing.dart';
+export 'ft_websocket.dart';
 
 typedef FTRemoteConfigListener = void Function(FTRemoteConfigResult result);
 
@@ -64,6 +66,8 @@ class FTRemoteConfigResult {
 }
 
 class FTMobileFlutter {
+  static Future<void>? _shutdown;
+
   /// Thread-safe global properties dictionary that will be automatically merged
   /// with properties passed to RUM and Logger methods
   static final Map<String, Object?> _globalProperties = <String, Object?>{
@@ -105,8 +109,8 @@ class FTMobileFlutter {
   /// [enableFileDataStore] Android only. Enable file-backed cache storage.
   /// [needTransformOldCache] Android only. Migrate old SQLite cache data when enabling FileStore.
   /// [fileDataStoreShadow] Android only. Mirror SQLite cache writes to FileStore while keeping SQLite as read path.
-  /// [enableDataFilter] Whether to enable SDK-side DataKit-compatible data filtering. Default is enabled by native SDKs.
-  /// [dataFilters] Local DataKit-compatible filter rules grouped by category, currently supports `logging` and `rum`.
+  /// [enableDataFilter] Whether to enable SDK-side filtering for app-configured and workspace blocklist rules. Enabled by default in native SDKs.
+  /// [dataFilters] App-configured filter rules grouped by category, currently supports `logging` and `rum`.
   /// [iOSGroupIdentifiers]
   /// [dataSyncRetryCount] Android only
   /// [customHttpOverrides] Custom HttpOverrides object, used when enabling HTTP tracing
@@ -143,6 +147,7 @@ class FTMobileFlutter {
       Map<String, Map<String, Object>>? lineDataModifier,
       bool? enableDataFilter,
       Map<String, List<String>>? dataFilters,
+      List<String>? allowWebViewHost,
       bool? enableRemoteConfiguration,
       int? remoteConfigMiniUpdateInterval,
       List<Map<String, Object?>>? remoteConfigOverrideRules,
@@ -189,6 +194,7 @@ class FTMobileFlutter {
     map["lineDataModifier"] = lineDataModifier;
     map["enableDataFilter"] = enableDataFilter;
     map["dataFilters"] = dataFilters;
+    if (allowWebViewHost != null) map["allowWebViewHost"] = allowWebViewHost;
     map["enableRemoteConfiguration"] = enableRemoteConfiguration;
     map["remoteConfigMiniUpdateInterval"] = remoteConfigMiniUpdateInterval;
     map["remoteConfigOverrideRules"] = remoteConfigOverrideRules;
@@ -353,7 +359,23 @@ class FTMobileFlutter {
 
   /// ShutDown SDK
   static Future<void> shutDown() async {
-    return await channel.invokeMethod(methodShutDown);
+    final pending = _shutdown;
+    if (pending != null) return await pending;
+    final shutdown = _shutDown();
+    _shutdown = shutdown;
+    try {
+      await shutdown;
+    } finally {
+      if (identical(_shutdown, shutdown)) _shutdown = null;
+    }
+  }
+
+  static Future<void> _shutDown() async {
+    try {
+      await FTSdkLifecycle.prepareForShutdown();
+    } finally {
+      await channel.invokeMethod<void>(methodShutDown);
+    }
   }
 
   /// Set custom HttpOverrides

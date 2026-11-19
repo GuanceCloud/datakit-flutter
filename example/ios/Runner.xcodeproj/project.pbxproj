@@ -10,7 +10,6 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		1711823D2E052E4E0036C3A5 /* FTPluginTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171182352E052E4E0036C3A5 /* FTPluginTest.swift */; };
 		171182732E0A52B70036C3A5 /* FTTestUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171182722E0A52B70036C3A5 /* FTTestUtils.swift */; };
-		C0D3A0012E2870000036C3A5 /* FTSessionReplayBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D3A0022E2870000036C3A5 /* FTSessionReplayBridgeTests.swift */; };
 		177D279D2E0AA6BD003A0BBC /* TestDebug.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 177D279C2E0AA6BD003A0BBC /* TestDebug.xcconfig */; };
 		17E0793F2922473A0014A420 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 17E0793E2922473A0014A420 /* WidgetKit.framework */; };
 		17E079412922473A0014A420 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 17E079402922473A0014A420 /* SwiftUI.framework */; };
@@ -24,6 +23,7 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		C0D3A0012E2870000036C3A5 /* FTSessionReplayBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D3A0022E2870000036C3A5 /* FTSessionReplayBridgeTests.swift */; };
 		E2CF05B9BD90C1A58CDDC2B8 /* libPods-TodayDemoExtension.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 957A3134ECB8F8BC148B7046 /* libPods-TodayDemoExtension.a */; };
 		EEBF9500F1E7CC9CE2192927 /* libPods-Runner.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 67604DAA692C0F00F0AE6514 /* libPods-Runner.a */; };
 /* End PBXBuildFile section */
@@ -76,7 +76,6 @@
 		171182232E052E3E0036C3A5 /* FTPluginTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FTPluginTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		171182352E052E4E0036C3A5 /* FTPluginTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FTPluginTest.swift; sourceTree = "<group>"; };
 		171182722E0A52B70036C3A5 /* FTTestUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FTTestUtils.swift; sourceTree = "<group>"; };
-		C0D3A0022E2870000036C3A5 /* FTSessionReplayBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FTSessionReplayBridgeTests.swift; sourceTree = "<group>"; };
 		177D279C2E0AA6BD003A0BBC /* TestDebug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TestDebug.xcconfig; sourceTree = "<group>"; };
 		17E0793D2922473A0014A420 /* TodayDemoExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TodayDemoExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		17E0793E2922473A0014A420 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
@@ -105,6 +104,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A724E3DFB8C09E691C0C95A5 /* Pods-TodayDemoExtension.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TodayDemoExtension.profile.xcconfig"; path = "Target Support Files/Pods-TodayDemoExtension/Pods-TodayDemoExtension.profile.xcconfig"; sourceTree = "<group>"; };
 		B73A6BD4F47749EAC92B5BD1 /* Pods-TodayDemoExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TodayDemoExtension.debug.xcconfig"; path = "Target Support Files/Pods-TodayDemoExtension/Pods-TodayDemoExtension.debug.xcconfig"; sourceTree = "<group>"; };
+		C0D3A0022E2870000036C3A5 /* FTSessionReplayBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FTSessionReplayBridgeTests.swift; sourceTree = "<group>"; };
 		EB423FBCE2C07AC3B4482AD6 /* Pods-FTPluginTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-FTPluginTests.release.xcconfig"; path = "Target Support Files/Pods-FTPluginTests/Pods-FTPluginTests.release.xcconfig"; sourceTree = "<group>"; };
 		F1916183E9B83D0265EE2E8D /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		F39F40376792E78E544D8AC2 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
@@ -398,7 +398,7 @@
 			);
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-FTPluginTests/Pods-FTPluginTests-resources.sh",
-				"${PODS_CONFIGURATION_BUILD_DIR}/FTMobileSDK-9be88658/FTSDKPrivacyInfo.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/GuanceSDK-938276f4/FTSDKPrivacyInfo.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/image_picker_ios/image_picker_ios_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/permission_handler_apple/permission_handler_apple_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/webview_flutter_wkwebview/webview_flutter_wkwebview_privacy.bundle",
@@ -422,7 +422,7 @@
 			);
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-resources.sh",
-				"${PODS_CONFIGURATION_BUILD_DIR}/FTMobileSDK-9be88658/FTSDKPrivacyInfo.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/GuanceSDK-938276f4/FTSDKPrivacyInfo.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/image_picker_ios/image_picker_ios_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/permission_handler_apple/permission_handler_apple_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/webview_flutter_wkwebview/webview_flutter_wkwebview_privacy.bundle",
@@ -617,7 +617,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -648,7 +648,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ft.FTPluginTests;
@@ -678,7 +678,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ft.FTPluginTests;
@@ -713,7 +713,7 @@
 				INFOPLIST_FILE = TodayDemo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TodayDemo;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -753,7 +753,7 @@
 				INFOPLIST_FILE = TodayDemo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TodayDemo;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -791,7 +791,7 @@
 				INFOPLIST_FILE = TodayDemo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TodayDemo;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -850,7 +850,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -874,7 +874,7 @@
 					"$(PROJECT_DIR)/Flutter",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -939,7 +939,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -988,7 +988,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -1013,7 +1013,7 @@
 					"$(PROJECT_DIR)/Flutter",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1047,7 +1047,7 @@
 					"$(PROJECT_DIR)/Flutter",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

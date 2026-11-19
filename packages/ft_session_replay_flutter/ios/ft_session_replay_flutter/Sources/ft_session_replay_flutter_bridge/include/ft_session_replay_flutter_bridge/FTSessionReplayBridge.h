@@ -14,6 +14,7 @@ typedef NS_ENUM(NSInteger, FTFlutterSessionReplaySampleState) {
 - (void)config:(NSDictionary<NSString *, id> *)context;
 - (nullable NSDictionary<NSString *, id> *)currentRUMContext;
 - (void)setSampleStateChangedHandler:(nullable FTSessionReplaySampleStateChangedHandler)handler;
+- (void)setExternalRecorderActive:(BOOL)active;
 - (void)setHasReplay:(NSDictionary<NSString *, id> *)context;
 - (void)setRecordCount:(NSDictionary<NSString *, id> *)context;
 - (void)writeSegment:(NSDictionary<NSString *, id> *)context;

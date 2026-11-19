@@ -10,6 +10,8 @@ const methodSessionReplayWriteSegment = 'ftSessionReplayWriteSegment';
 const methodSessionReplayTelemetryDebug = 'ftSessionReplayTelemetryDebug';
 const methodSessionReplayTelemetryError = 'ftSessionReplayTelemetryError';
 const methodSessionReplaySaveImageResource = 'ftSessionReplaySaveImageResource';
+const methodSessionReplaySetExternalRecorderActive =
+    'ftSessionReplaySetExternalRecorderActive';
 
 const MethodChannel sessionReplayStateChannel =
     MethodChannel('ft_session_replay_flutter/session_replay');

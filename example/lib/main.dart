@@ -17,6 +17,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'ft_get_view_name.dart';
 import 'image_page.dart';
 import 'logging_page.dart';
+import 'websocket_resource_sample.dart';
 
 // Pass demo-only runtime values with --dart-define when running the example.
 // Upload mode:
@@ -74,6 +75,7 @@ Future<void> sdkInit() async {
   );
   await FTLogger().logConfig(
     enableCustomLog: true,
+    logSamplingRate: 100,
     // logCacheLimitCount: 10000
   );
   // await FTMobileFlutter.registerInnerLogHandler((level, tag, message) {
@@ -83,17 +85,21 @@ Future<void> sdkInit() async {
   //   }
   // });
   await FTTracer().setConfig(
+      traceSamplingRate: 100,
       enableLinkRUMData: true,
       traceType: TraceType.ddTrace,
       enableAutoTrace: true); //  Trace Header in Http request
   await FTRUMManager().setConfig(
       androidAppId: appAndroidId,
       iOSAppId: appIOSId,
+      sessionSamplingRate: 100,
+      sessionOnErrorSamplingRate: 0,
       enableNativeAppUIBlock: true,
       enableLongTask: true,
       dartLongTaskThreshold: 0.1,
       enableNativeUserAction: true,
       enableUserResource: true,
+      enableWebSocketResource: true,
       // RUM Resource Http data capture
       isInTakeUrl: (url) {
         return false;
@@ -103,8 +109,8 @@ Future<void> sdkInit() async {
       errorMonitorType: ErrorMonitorType.all.value,
       deviceMetricsMonitorType: DeviceMetricsMonitorType.all.value);
   await FTSessionReplayManager().setConfig(FTSessionReplayConfig(
-    sampleRate: 1.0,
-    sessionReplayOnErrorSampleRate: 0.0,
+    sessionReplaySamplingRate: 100,
+    sessionReplayOnErrorSamplingRate: 0,
     touchPrivacy: FTTouchPrivacyLevel.show,
     textAndInputPrivacy: FTTextAndInputPrivacyLevel.maskSensitiveInputs,
     imagePrivacy: FTImagePrivacyLevel.maskNone,
@@ -223,6 +229,7 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
                 _buildTracerCustomWidget(),
                 _buildTracerAutoWidget(),
                 _buildRUMWidget(),
+                _buildWebSocketResourceWidget(),
                 _buildSessionReplayWidget(),
                 _buildNoNavigatorObserversWidget(),
                 _buildConfigRouteSettingWidget(),
@@ -325,6 +332,63 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
       child: Text("RUM Data Collection"),
       onPressed: () {
         Navigator.pushNamed(context, "rum");
+      },
+    );
+  }
+
+  Widget _buildWebSocketResourceWidget() {
+    return ElevatedButton(
+      child: Text("WebSocket Resource Sample"),
+      onPressed: () async {
+        try {
+          final results = await runRemoteWebSocketResourceSamples();
+          await FTMobileFlutter.flushSyncData();
+          if (!mounted) {
+            return;
+          }
+          final hasUploadEndpoint =
+              serverUrl.isNotEmpty || datawayUrl.isNotEmpty;
+          final hasPlatformAppId = Platform.isAndroid
+              ? appAndroidId.isNotEmpty
+              : Platform.isIOS && appIOSId.isNotEmpty;
+          final sampleIds = results.map((result) => result.sampleId).join(', ');
+          final backendVerification = hasUploadEndpoint && hasPlatformAppId
+              ? "Data flush requested. Search RUM Resources with these "
+                  "sample_id values: $sampleIds."
+              : "The real requests and Resource payloads completed locally. "
+                  "Set the upload URL and this platform's RUM App ID with "
+                  "--dart-define to verify ingestion in Guance.";
+          final resultSummary = results.map((result) {
+            final scenario = result.scenario!;
+            return "${scenario.label}: "
+                "${scenario.expectedHandshakeState}\n"
+                "${result.outcome}\n"
+                "sample_id=${result.sampleId}";
+          }).join("\n\n");
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text("WebSocket Resource test completed"),
+              content: SelectableText(
+                "$resultSummary\n\n"
+                "$backendVerification",
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text("OK"),
+                ),
+              ],
+            ),
+          );
+        } catch (error) {
+          if (!mounted) {
+            return;
+          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("WebSocket sample failed: $error")),
+          );
+        }
       },
     );
   }
