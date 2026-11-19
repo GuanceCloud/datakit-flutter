@@ -15,7 +15,7 @@ Plugin based on TrueWatch iOS Android calls
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'GuanceSDK'
+  s.dependency 'TrueWatchSDK'
 
   s.ios.deployment_target = '15.0'
 

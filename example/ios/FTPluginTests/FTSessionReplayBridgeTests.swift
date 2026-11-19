@@ -12,9 +12,9 @@ import ObjectiveC
 #else
 @testable import ft_session_replay_flutter
 #endif
-@testable import GuanceSDK
-#if canImport(GuanceSessionReplay)
-import GuanceSessionReplay
+@testable import TrueWatchSDK
+#if canImport(TrueWatchSessionReplay)
+import TrueWatchSessionReplay
 #endif
 
 final class FTSessionReplayBridgeTests: XCTestCase {

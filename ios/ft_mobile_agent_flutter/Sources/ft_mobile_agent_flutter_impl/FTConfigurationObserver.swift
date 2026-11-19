@@ -1,4 +1,4 @@
-import GuanceSDK
+import TrueWatchSDK
 
 /// The context received from Flutter and the native configuration passed to the SDK.
 public enum FTConfigurationEvent {

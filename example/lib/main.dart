@@ -28,7 +28,7 @@ const serverUrl = String.fromEnvironment("DATAKIT_URL");
 const datawayUrl = String.fromEnvironment("DATAWAY_URL");
 const clientToken = String.fromEnvironment("CLIENT_TOKEN");
 
-// RUM app ids come from the Guance console and are platform-specific.
+// RUM app ids come from the TrueWatch console and are platform-specific.
 const appAndroidId = String.fromEnvironment("ANDROID_APP_ID");
 const appIOSId = String.fromEnvironment("IOS_APP_ID");
 
@@ -357,7 +357,7 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
                   "sample_id values: $sampleIds."
               : "The real requests and Resource payloads completed locally. "
                   "Set the upload URL and this platform's RUM App ID with "
-                  "--dart-define to verify ingestion in Guance.";
+                  "--dart-define to verify ingestion in TrueWatch.";
           final resultSummary = results.map((result) {
             final scenario = result.scenario!;
             return "${scenario.label}: "

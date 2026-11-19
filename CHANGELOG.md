@@ -5,7 +5,7 @@
 
 ## 0.5.8
 
-* Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
+* Compatible with iOS TrueWatchSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
 * Added Swift Package Manager support for iOS alongside CocoaPods.
 * Added percentage sampling fields for RUM, Log, and Trace, including support for Session Replay percentage fields in remote configuration overrides. Fractional percentages and explicit zero are preserved; new fields take precedence over legacy probability fields.
 * Added Dart WebSocket opening-handshake Resource collection through `FTRUMManager().setConfig(enableWebSocketResource)` and `FTWebSocket.connect(...)`. Native Resource automatic tracking also includes WebSocket opening handshakes supported by the native SDKs.
@@ -22,7 +22,7 @@
 ---
 ## 0.5.8-pre.1
 
-* Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, ft-native 1.1.4, and ft-session-replay 0.1.9. iOS 15 or later is required.
+* Compatible with iOS SDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, ft-native 1.1.4, and ft-session-replay 0.1.9. iOS 15 or later is required.
 * Added Swift Package Manager support for iOS alongside CocoaPods.
 * Added percentage sampling fields for RUM, Log, and Trace, with support for Session Replay percentage fields in remote configuration overrides. Fractional percentages and explicit zero are preserved; new fields take precedence over legacy probability fields.
 * Added shared `FTMobileFlutter.sdkConfig(allowWebViewHost)`. The legacy RUM `allowWebViewHost` entry remains compatible; native SDKs resolve shared base and remote host configuration precedence.
@@ -37,7 +37,7 @@
 
 ---
 ## 0.5.8-dev.1
-* Compatible with Android ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS GuanceSDK 1.6.8-alpha.2.
+* Compatible with Android ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS SDK 1.6.8-alpha.2.
 * Native Resource tracking now includes supported native WebSocket opening handshakes when `enableNativeUserResource` is enabled; Dart WebSocket traffic is not instrumented.
 * Added `FTRUMManager().setConfig(enableWebSocketResource)` and `FTWebSocket.connect(...)` to collect Dart WebSocket opening handshakes as RUM Resources; `enableUserResource` must also be enabled.
 * Android `allowWebViewHost` now maps to the shared native SDK configuration while the Flutter API remains unchanged.
@@ -65,7 +65,7 @@
 * Added `FTRUMManager().setConfig(enableNativeSwiftUIUserView)` for iOS native SwiftUI View automatic tracking.
 * Added Flutter LongTask support. `FTRUMManager().setConfig(enableLongTask, dartLongTaskThreshold)` detects main-isolate long tasks, and `FTRUMManager().addLongTask(stack, duration)` reports manual LongTask data.
 * Enhanced RUM Resource reporting with `resourceType` and metrics fields `requestSize`, `resourceHttpProtocol`, `reusedConnection`, and `connectionReuse`.
-* Updated Android Maven repository URLs to `mvnrepo.guance.com`.
+* Updated the Android Maven repository used to resolve native dependencies.
 ---
 ## 0.5.7-dev.5
 * Compatible with Android ft-sdk 1.7.3, ft-native 1.1.3, iOS FTMobileSDK 1.6.5.

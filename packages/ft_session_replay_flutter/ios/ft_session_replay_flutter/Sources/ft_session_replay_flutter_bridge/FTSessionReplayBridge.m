@@ -2,17 +2,17 @@
 #import <Flutter/Flutter.h>
 #import <UIKit/UIKit.h>
 #if SWIFT_PACKAGE
-@import GuanceSDK;
-@import GuanceSessionReplay;
+@import TrueWatchSDK;
+@import TrueWatchSessionReplay;
 #import <FTConstants.h>
 #else
-#import <GuanceSDK/FTConstants.h>
-#import <GuanceSDK/FTInnerLog.h>
-#import <GuanceSDK/FTMessageReceiver.h>
-#import <GuanceSDK/FTModuleManager.h>
-#import <GuanceSDK/FTRumSessionReplay.h>
-#import <GuanceSDK/FTRumSessionReplay+ExternalRecorder.h>
-#import <GuanceSDK/FTSessionReplayConfig.h>
+#import <TrueWatchSDK/FTConstants.h>
+#import <TrueWatchSDK/FTInnerLog.h>
+#import <TrueWatchSDK/FTMessageReceiver.h>
+#import <TrueWatchSDK/FTModuleManager.h>
+#import <TrueWatchSDK/FTRumSessionReplay.h>
+#import <TrueWatchSDK/FTRumSessionReplay+ExternalRecorder.h>
+#import <TrueWatchSDK/FTSessionReplayConfig.h>
 #endif
 
 static NSObject *FTFlutterSessionReplaySampleStateLock(void) {

@@ -179,8 +179,8 @@ module IOSSPM
       add_product(project, targets.fetch(name), 'FlutterGeneratedPluginSwiftPackage')
       add_product(project, targets.fetch(name), 'FTTest')
     end
-    add_product(project, targets.fetch('FTPluginTests'), 'GuanceSDK', remote)
-    add_product(project, targets.fetch('TodayDemoExtension'), 'GuanceWidgetExtension', remote)
+    add_product(project, targets.fetch('FTPluginTests'), 'TrueWatchSDK', remote)
+    add_product(project, targets.fetch('TodayDemoExtension'), 'TrueWatchWidgetExtension', remote)
     project.save
     %w[Runner FTPluginTests].each do |name|
       prepare_scheme(File.join(ios, "Runner.xcodeproj/xcshareddata/xcschemes/#{name}.xcscheme"), targets.fetch('Runner'))
@@ -200,6 +200,7 @@ module IOSSPM
         'ft_mobile_agent_flutter' => { 'path' => '../' },
         'ft_session_replay_flutter' => { 'path' => '../packages/ft_session_replay_flutter' }
       },
+      'dependency_overrides' => { 'ft_mobile_agent_flutter' => { 'path' => '../' } },
       'dev_dependencies' => { 'flutter_test' => { 'sdk' => 'flutter' } },
       'flutter' => { 'config' => { 'enable-swift-package-manager' => true }, 'uses-material-design' => true }
     }
@@ -211,7 +212,7 @@ module IOSSPM
       File.write(path, File.readlines(path).reject { |line| line.include?('Pods/') }.join)
     end
     Dir.glob(File.join(root, 'example/ios/TodayDemo/*.swift')).each do |path|
-      File.write(path, File.read(path).gsub(/^import GuanceSDK$/, 'import GuanceWidgetExtension'))
+      File.write(path, File.read(path).gsub(/^import TrueWatchSDK$/, 'import TrueWatchWidgetExtension'))
     end
     workspace = File.join(root, 'example/ios/Runner.xcworkspace/contents.xcworkspacedata')
     document = REXML::Document.new(File.read(workspace))

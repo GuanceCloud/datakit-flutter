@@ -6,7 +6,7 @@ import ft_mobile_agent_flutter_impl
 #else
 import ft_mobile_agent_flutter
 #endif
-//import GuanceSDK
+//import TrueWatchSDK
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {

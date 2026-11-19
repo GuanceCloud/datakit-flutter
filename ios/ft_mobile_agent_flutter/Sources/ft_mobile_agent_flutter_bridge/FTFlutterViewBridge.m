@@ -1,15 +1,15 @@
 #import "include/ft_mobile_agent_flutter_bridge/FTFlutterViewBridge.h"
 
 #if SWIFT_PACKAGE
-@import GuanceSDK;
+@import TrueWatchSDK;
 #import <NSDictionary+FTCopyProperties.h>
 #else
-#import <GuanceSDK/FTExternalDataManager.h>
-#import <GuanceSDK/FTRumDatasProtocol.h>
-#import <GuanceSDK/NSDictionary+FTCopyProperties.h>
+#import <TrueWatchSDK/FTExternalDataManager.h>
+#import <TrueWatchSDK/FTRumDatasProtocol.h>
+#import <TrueWatchSDK/NSDictionary+FTCopyProperties.h>
 #endif
 
-// The getter exists in GuanceSDK 1.6.8, but its declaration is not exported by SPM.
+// The SDK implements this getter, but its declaration is not exported by SwiftPM.
 // Declare it locally without replacing its implementation or retaining the SDK owner.
 @interface FTExternalDataManager (FTFlutterViewDelegateAccess)
 - (nullable id<FTRumDatasProtocol>)delegate;

@@ -17,7 +17,7 @@ Plugin based on TrueWatch iOS Android
   s.public_header_files = 'ft_mobile_agent_flutter/Sources/ft_mobile_agent_flutter/include/**/*.h',
                           'ft_mobile_agent_flutter/Sources/ft_mobile_agent_flutter_bridge/include/**/*.h'
   s.dependency 'Flutter'
-  s.dependency 'GuanceSDK', '1.6.9'
+  s.dependency 'TrueWatchSDK', '1.6.9'
   s.ios.deployment_target = '15.0'
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }

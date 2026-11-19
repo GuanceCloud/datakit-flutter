@@ -11,7 +11,7 @@ rootProject.allprojects {
         google()
         mavenCentral()
         maven {
-            url 'https://mvnrepo.guance.com/repository/maven-releases'
+            url 'https://mvnrepo.truewatch.com/repository/maven-releases'
         }
     }
 }
@@ -44,8 +44,8 @@ android {
 
 dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0"
-    implementation 'com.cloudcare.ft.mobile.sdk.tracker.agent:ft-sdk:1.7.6'
-    implementation 'com.cloudcare.ft.mobile.sdk.tracker.agent:ft-native:1.1.4'
-    implementation 'com.cloudcare.ft.mobile.sdk.tracker.agent:ft-session-replay:0.1.9'
+    implementation 'com.truewatch.ft.mobile.sdk.tracker.agent:ft-sdk:1.7.6'
+    implementation 'com.truewatch.ft.mobile.sdk.tracker.agent:ft-native:1.1.4'
+    implementation 'com.truewatch.ft.mobile.sdk.tracker.agent:ft-session-replay:0.1.9'
     implementation 'com.google.code.gson:gson:2.8.5'
 }

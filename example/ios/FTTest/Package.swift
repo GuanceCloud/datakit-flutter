@@ -12,7 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(
-            url: "https://github.com/GuanceCloud/datakit-ios.git",
+            url: "https://github.com/TrueWatchTech/datakit-ios.git",
             exact: "1.6.9"
         )
     ],
@@ -20,7 +20,7 @@ let package = Package(
         .target(
             name: "FTTest",
             dependencies: [
-                .product(name: "GuanceSDK", package: "datakit-ios")
+                .product(name: "TrueWatchSDK", package: "datakit-ios")
             ],
             path: "Classes"
         )

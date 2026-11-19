@@ -4,7 +4,7 @@
 //
 //  Created by hulilei on 2025/6/17.
 //
-import GuanceSDK
+import TrueWatchSDK
 import Foundation
 import os.log
 

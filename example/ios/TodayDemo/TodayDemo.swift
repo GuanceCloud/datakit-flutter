@@ -7,7 +7,7 @@
 
 import WidgetKit
 import SwiftUI
-import GuanceSDK
+import TrueWatchSDK
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> SimpleEntry {

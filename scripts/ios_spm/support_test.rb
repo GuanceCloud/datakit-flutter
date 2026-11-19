@@ -74,13 +74,13 @@ class IOSSPMTest < Minitest::Test
     %w[Runner FTPluginTests].each do |name|
       target = project.targets.find { |item| item.name == name }
       expected = %w[FlutterGeneratedPluginSwiftPackage FTTest]
-      expected << 'GuanceSDK' if name == 'FTPluginTests'
+      expected << 'TrueWatchSDK' if name == 'FTPluginTests'
       assert_equal expected.sort, target.package_product_dependencies.map(&:product_name).sort
       scheme = REXML::Document.new(File.read(File.join(project_path, "xcshareddata/xcschemes/#{name}.xcscheme")))
       assert_equal 1, REXML::XPath.match(scheme, '//PreActions/ExecutionAction').length
     end
     widget = project.targets.find { |item| item.name == 'TodayDemoExtension' }
-    assert_equal ['GuanceWidgetExtension'], widget.package_product_dependencies.map(&:product_name)
+    assert_equal ['TrueWatchWidgetExtension'], widget.package_product_dependencies.map(&:product_name)
     project.targets.each do |target|
       target.build_configurations.each do |config|
         assert_operator Gem::Version.new(config.build_settings.fetch('IPHONEOS_DEPLOYMENT_TARGET')), :>=, Gem::Version.new('15.0')
@@ -89,8 +89,13 @@ class IOSSPMTest < Minitest::Test
     manifest = YAML.safe_load(File.read(File.join(@root, 'example/pubspec.yaml')))
     assert_equal true, manifest.fetch('flutter').fetch('config').fetch('enable-swift-package-manager')
     assert_equal %w[flutter ft_mobile_agent_flutter ft_session_replay_flutter], manifest.fetch('dependencies').keys.sort
+    assert_equal({ 'path' => '../' }, manifest.fetch('dependency_overrides').fetch('ft_mobile_agent_flutter'))
     IOSSPM.verify_no_pods(@root)
-    refute File.read(File.join(@root, 'example/ios/TodayDemo/TodayDemo.swift')).include?("import GuanceSDK\n")
+    %w[TodayDemo.swift WidgetNetwork.swift].each do |name|
+      source = File.read(File.join(@root, 'example/ios/TodayDemo', name))
+      assert_includes source, "import TrueWatchWidgetExtension\n"
+      refute_includes source, "import TrueWatchSDK\n"
+    end
   end
 
   def test_cocoapods_fallback_is_rejected

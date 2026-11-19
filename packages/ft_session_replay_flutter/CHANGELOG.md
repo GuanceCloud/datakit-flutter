@@ -1,7 +1,7 @@
 # ft_session_replay_flutter
 ## 0.1.1
 
-* Compatible with iOS GuanceSDK/SessionReplay 1.6.9 and Android ft-session-replay 0.1.9, ft-sdk 1.7.6, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
+* Compatible with iOS TrueWatchSDK/SessionReplay 1.6.9 and Android ft-session-replay 0.1.9, ft-sdk 1.7.6, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
 * Added Swift Package Manager support for iOS alongside CocoaPods.
 * Added `sessionReplaySamplingRate` and `sessionReplayOnErrorSamplingRate` percentage fields with fractional values, explicit zero, and precedence over legacy probabilities.
 * Unified Replay sampling, RUM linkage, persistence, image resources, and upload through the native SDKs' external recorder integration.
@@ -13,14 +13,14 @@
 ---
 ## 0.1.1-pre.2
 
-* Compatible with Android ft-session-replay 0.1.9, ft-sdk 1.7.6, ft-native 1.1.4, and iOS GuanceSDK/SessionReplay 1.6.9.
+* Compatible with Android ft-session-replay 0.1.9, ft-sdk 1.7.6, ft-native 1.1.4, and iOS Session Replay SDK 1.6.9.
 * Added Swift Package Manager support for iOS alongside CocoaPods.
 * Added `sessionReplaySamplingRate` and `sessionReplayOnErrorSamplingRate` percentage fields with fractional values, explicit zero, and precedence over legacy probabilities.
 * Linked `FTMobileFlutter.shutDown()` to Dart Replay cleanup and allowed explicit reinitialization, ignoring delayed results from an old recording runtime. Requires `ft_mobile_agent_flutter >= 0.5.8-pre.1`.
 
 ---
 ## 0.1.1-dev.2
-* Compatible with Android ft-session-replay 0.1.9-alpha01, ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS GuanceSDK/SessionReplay 1.6.8-alpha.2.
+* Compatible with Android ft-session-replay 0.1.9-alpha01, ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS Session Replay SDK 1.6.8-alpha.2.
 * Moved Flutter Session Replay sampling, RUM linkage, persistence, resources, and upload behind the native External Replay APIs.
 * Added `FTSessionReplayManager().setCaptureActive(...)` for native/Flutter Add-to-App transitions and multi-engine recorder ownership.
 * `enableLinkRUMKeys` values now participate in native replay resource existence checks, uploads, and backend routing.

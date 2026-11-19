@@ -1,6 +1,6 @@
 import Flutter
 import UIKit
-import GuanceSDK
+import TrueWatchSDK
 #if canImport(ft_mobile_agent_flutter_bridge)
 import ft_mobile_agent_flutter_bridge
 #endif

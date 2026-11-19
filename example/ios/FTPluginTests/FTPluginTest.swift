@@ -11,7 +11,7 @@ import Flutter
 @testable import ft_mobile_agent_flutter
 #endif
 import FTTest
-import GuanceSDK
+import TrueWatchSDK
 import ObjectiveC
 
 final class FTPluginTest: XCTestCase {
