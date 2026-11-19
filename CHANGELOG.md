@@ -3,6 +3,46 @@
 > * [Android](https://github.com/TrueWatchTech/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/TrueWatchTech/datakit-ios/blob/develop/CHANGELOG.md)
 
+## 0.5.8
+
+* Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
+* Added Swift Package Manager support for iOS alongside CocoaPods.
+* Added percentage sampling fields for RUM, Log, and Trace, including support for Session Replay percentage fields in remote configuration overrides. Fractional percentages and explicit zero are preserved; new fields take precedence over legacy probability fields.
+* Added Dart WebSocket opening-handshake Resource collection through `FTRUMManager().setConfig(enableWebSocketResource)` and `FTWebSocket.connect(...)`. Native Resource automatic tracking also includes WebSocket opening handshakes supported by the native SDKs.
+* Added shared `FTMobileFlutter.sdkConfig(allowWebViewHost)`, preserving compatibility with the existing RUM configuration entry.
+* Added `FTLogger().logConfig(enableWebViewLog)` to collect Browser Logs SDK events from WebViews, including remote configuration control.
+* Added SDK initialization without an upload endpoint; existing endpoint setters can configure it later.
+* Added `FTRUMManager().updateViewLoadingTime(duration)` to update the current View loading duration in nanoseconds.
+* Added iOS native automatic View loading-time controls through `enableNativeUserViewLoadingTime` and `nativeViewLoadingTimeClassNameExcludes` in `FTRUMManager().setConfig()`, preserving View tracking when loading-time collection is disabled.
+* Added iOS `FTRUMManager().setConfig(launchPrewarmInterval)` in milliseconds to configure native launch prewarm inference; early detection markers remain native-only.
+* Updated automatic route View tracking to start and stop matching View identifiers and coordinate navigation, foreground/background transitions, and delayed acknowledgements.
+* Added the RUM View `network_settled_time` metric.
+* Enhanced `FTMobileFlutter.shutDown()` to await optional Dart Session Replay cleanup before native SDK shutdown and support explicit reinitialization.
+
+---
+## 0.5.8-pre.1
+
+* Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, ft-native 1.1.4, and ft-session-replay 0.1.9. iOS 15 or later is required.
+* Added Swift Package Manager support for iOS alongside CocoaPods.
+* Added percentage sampling fields for RUM, Log, and Trace, with support for Session Replay percentage fields in remote configuration overrides. Fractional percentages and explicit zero are preserved; new fields take precedence over legacy probability fields.
+* Added shared `FTMobileFlutter.sdkConfig(allowWebViewHost)`. The legacy RUM `allowWebViewHost` entry remains compatible; native SDKs resolve shared base and remote host configuration precedence.
+* Added `FTLogger().logConfig(enableWebViewLog)` to collect Browser Logs SDK events from WebViews, including remote configuration control.
+* Added SDK initialization without an upload endpoint; existing endpoint setters can configure it later.
+* Added `FTRUMManager().updateViewLoadingTime(duration)` to update the current View loading duration in nanoseconds.
+* Added iOS native automatic View loading-time controls through `FTRUMManager().setConfig(enableNativeUserViewLoadingTime, nativeViewLoadingTimeClassNameExcludes)`, preserving View tracking when loading-time collection is disabled.
+* Added iOS `FTRUMManager().setConfig(launchPrewarmInterval)` in milliseconds to configure native launch prewarm inference; early detection markers remain native-only.
+* Disabled interaction-to-next-view timing and retained native network-settled rules without adding Flutter configuration fields.
+* Updated automatic route View tracking to serialize lifecycle transitions, stop the matching View identifier, and handle RUM not being ready without unhandled errors.
+* Linked `FTMobileFlutter.shutDown()` to the optional Dart Session Replay runtime, awaiting cleanup before native shutdown and allowing explicit reinitialization.
+
+---
+## 0.5.8-dev.1
+* Compatible with Android ft-sdk 1.7.6-alpha01, ft-native 1.1.3, and iOS GuanceSDK 1.6.8-alpha.2.
+* Native Resource tracking now includes supported native WebSocket opening handshakes when `enableNativeUserResource` is enabled; Dart WebSocket traffic is not instrumented.
+* Added `FTRUMManager().setConfig(enableWebSocketResource)` and `FTWebSocket.connect(...)` to collect Dart WebSocket opening handshakes as RUM Resources; `enableUserResource` must also be enabled.
+* Android `allowWebViewHost` now maps to the shared native SDK configuration while the Flutter API remains unchanged.
+
+---
 ## 0.5.7
 * Compatible with Android ft-sdk 1.7.3, ft-native 1.1.3, iOS FTMobileSDK 1.6.5.
 * Added support for Flutter Session Replay through `ft_session_replay_flutter`.
@@ -44,7 +84,7 @@
 * Added bridgeContext feature.
 ---
 ## 0.5.7-pre.1
-* Compatible with Android ft-sdk 1.6.14，iOS 1.5.18
+* Compatible with Android ft-sdk 1.6.14, iOS 1.5.18
 ---
 ## 0.5.7-dev.3
 * Android: Handling Missing Classes When Integrating SDKs in Android Release Builds
@@ -141,7 +181,7 @@
 ---
 ## 0.5.1-pre.7
 * Fixed issue where app foreground/background switching generated multiple View data
-（ MaterialApp was reloaded, causing FTRouteObserver to have multiple instances, thus generating multiple monitoring data）
+( MaterialApp was reloaded, causing FTRouteObserver to have multiple instances, thus generating multiple monitoring data)
 
 ---
 ## 0.5.1-pre.6

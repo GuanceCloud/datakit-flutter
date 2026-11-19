@@ -7,6 +7,7 @@ import 'package:ft_mobile_agent_flutter/ft_http_override_config.dart';
 import 'package:ft_mobile_agent_flutter/ft_rum_long_task_observer.dart';
 
 import 'const.dart';
+import 'src/ft_sampling.dart';
 import 'ft_mobile_agent_flutter.dart' show FTMobileFlutter;
 
 class FTRUMManager {
@@ -25,11 +26,15 @@ class FTRUMManager {
   /// [iOSAppId] app_id, apply through application monitoring console
   /// [sampleRate] Sampling rate, range [0,1], 0 means no collection, 1 means full collection, default value is 1. Scope is all View, Action, LongTask, Error data under the same session_id
   /// [sessionOnErrorSampleRate] Set error sampling rate, when session is not sampled by setSamplingRate, if error occurs during session, data from 1 minute before error can be collected, range [0,1], 0 means no collection, 1 means full collection, default value is 0. Scope is all View, Action, LongTask, Error data under the same session_id
+  /// [launchPrewarmInterval] iOS only. Native launch prewarm inference threshold in milliseconds. Omission preserves the native default 0, which disables duration inference. Requires native automatic Action tracking. Negative values and values above 9223372036854 are ignored by native. Does not replace early native prewarm detection markers.
   /// [enableNativeUserAction] Whether to perform Native Action tracking, Button click events, pure flutter applications recommend turning off
   /// [enableNativeUserView] Whether to perform Native View automatic tracking, pure Flutter applications recommend turning off
+  /// [enableNativeUserViewLoadingTime] iOS only. Automatically collect native UIKit and SwiftUI View loading time when [enableNativeUserView] is enabled. Defaults to true. Configure before RUM initialization; does not affect Flutter route timing or View tracking.
+  /// [nativeViewLoadingTimeClassNameExcludes] iOS only. Full runtime controller class names excluded from automatic loading-time collection. Exact, case-sensitive matching; no inheritance or custom View-name matching. Defaults to empty. Configure before RUM initialization.
   /// [enableNativeSwiftUIUserView] iOS only. Enable native SwiftUI automatic View tracking. Requires [enableNativeUserView].
   /// [enableNativeUserViewInFragment] Whether to automatically track Native Fragment type page data, default is false. Android only
-  /// [enableNativeUserResource] Whether to perform Native Resource automatic tracking, pure Flutter applications recommend turning off
+  /// [enableNativeUserResource] Whether to perform Native Resource automatic tracking, including supported native WebSocket opening handshakes. Pure Flutter applications recommend turning off; this does not instrument Dart WebSocket traffic.
+  /// [enableWebSocketResource] Whether to collect Dart WebSocket opening handshakes as RUM Resources. Requires [enableUserResource] and defaults to false. Configure it before the first standard WebSocket connection because Dart caches its default HTTP client. Transparent collection also cannot observe protocol or compression validation errors thrown before Dart calls detachSocket; use the FTWebSocket.connect facade when complete opening-failure coverage must be guaranteed.
   /// [enableNativeAppUIBlock] Whether to perform Native Freeze automatic tracking
   /// [uiBlockDurationMS] Whether to set time range for Freeze uiBlockDurationMS
   /// [enableLongTask] Whether to detect Flutter main-isolate long tasks.
@@ -46,10 +51,16 @@ class FTRUMManager {
       {String? androidAppId,
       String? iOSAppId,
       double? sampleRate,
+      double? sessionSamplingRate,
       double? sessionOnErrorSampleRate,
+      double? sessionOnErrorSamplingRate,
       bool enableUserResource = false,
+      bool enableWebSocketResource = false,
+      int? launchPrewarmInterval,
       bool? enableNativeUserAction,
       bool? enableNativeUserView,
+      bool? enableNativeUserViewLoadingTime,
+      List<String>? nativeViewLoadingTimeClassNameExcludes,
       bool? enableNativeSwiftUIUserView,
       bool? enableNativeUserViewInFragment,
       bool? enableNativeUserResource,
@@ -70,7 +81,14 @@ class FTRUMManager {
       List<String>? allowWebViewHost,
       bool? enableResourceHostIP,
       IOSCrashMonitoringType? iosCrashMonitoringType}) async {
+    validateSamplingPercentage('sessionSamplingRate', sessionSamplingRate);
+    validateSamplingPercentage(
+        'sessionOnErrorSamplingRate', sessionOnErrorSamplingRate);
     Map<String, dynamic> map = {};
+    if (sessionSamplingRate != null)
+      map['sessionSamplingRate'] = sessionSamplingRate;
+    if (sessionOnErrorSamplingRate != null)
+      map['sessionOnErrorSamplingRate'] = sessionOnErrorSamplingRate;
     if (Platform.isAndroid) {
       map["rumAppId"] = androidAppId;
     } else if (Platform.isIOS) {
@@ -78,8 +96,18 @@ class FTRUMManager {
     }
     map["sampleRate"] = sampleRate;
     map["sessionOnErrorSampleRate"] = sessionOnErrorSampleRate;
+    if (launchPrewarmInterval != null) {
+      map["launchPrewarmInterval"] = launchPrewarmInterval;
+    }
     map["enableUserAction"] = enableNativeUserAction;
     map["enableUserView"] = enableNativeUserView;
+    if (enableNativeUserViewLoadingTime != null) {
+      map["enableNativeUserViewLoadingTime"] = enableNativeUserViewLoadingTime;
+    }
+    if (nativeViewLoadingTimeClassNameExcludes != null) {
+      map["nativeViewLoadingTimeClassNameExcludes"] =
+          nativeViewLoadingTimeClassNameExcludes;
+    }
     map["enableNativeSwiftUIUserView"] = enableNativeSwiftUIUserView;
     map["enableUserViewInFragment"] = enableNativeUserViewInFragment;
     map["enableUserResource"] = enableNativeUserResource;
@@ -97,6 +125,7 @@ class FTRUMManager {
     map["allowWebViewHost"] = allowWebViewHost;
     map["enableResourceHostIP"] = enableResourceHostIP;
     map["iosCrashMonitoringType"] = iosCrashMonitoringType?.value;
+    FTHttpOverrideConfig.global.webSocketResource = enableWebSocketResource;
     FTHttpOverrideConfig.global.traceResource = enableUserResource;
     FTHttpOverrideConfig.global.isInTakeUrl = isInTakeUrl;
     await channel.invokeMethod(methodRumConfig, map);
@@ -150,7 +179,7 @@ class FTRUMManager {
     await channel.invokeMethod(methodRumStartAction, map);
   }
 
-  /// Add action，this type of data cannot be associated with Error, Resource, LongTask data
+  /// Add action, this type of data cannot be associated with Error, Resource, LongTask data
   /// [actionName] Action name
   /// [actionType] Action type
   /// [property] Additional property parameters (optional)
@@ -187,6 +216,14 @@ class FTRUMManager {
     map["viewName"] = viewName;
     map["duration"] = duration;
     await channel.invokeMethod(methodRumCreateView, map);
+  }
+
+  /// Update the current View loading duration in nanoseconds, between start and stop.
+  Future<void> updateViewLoadingTime(int duration) async {
+    if (duration < 0)
+      throw ArgumentError.value(duration, 'duration', 'must be non-negative');
+    await channel
+        .invokeMethod(methodRumUpdateViewLoadingTime, {'duration': duration});
   }
 
   /// View end
@@ -269,6 +306,8 @@ class FTRUMManager {
   /// [responseBody] Response content
   /// [resourceStatus] Response status code
   /// [resourceType] Resource type, such as native, image, media, font, css, js
+  /// [webSocketHandshake] Whether this Resource is a WebSocket opening handshake.
+  /// [webSocketHandshakeState] WebSocket handshake result: success, rejected, or failed.
   Future<void> addResource(
       {required String key,
       required String url,
@@ -279,6 +318,11 @@ class FTRUMManager {
       int? resourceStatus,
       int? resourceSize,
       String? resourceType,
+      bool webSocketHandshake = false,
+      String? webSocketHandshakeState,
+      String? errorMessage,
+      String? errorStack,
+      bool forceNetworkError = false,
       FTRUMResourceMetrics? metrics}) async {
     Map<String, dynamic> map = {};
     map["key"] = key;
@@ -286,10 +330,27 @@ class FTRUMManager {
     map["resourceMethod"] = httpMethod;
     map["requestHeader"] = requestHeader;
     map["responseHeader"] = responseHeader;
-    map["responseBody"] = responseBody;
+    if (responseBody != null) {
+      map["responseBody"] = responseBody;
+    }
     map["resourceStatus"] = resourceStatus;
-    map["resourceSize"] = resourceSize;
+    if (resourceSize != null) {
+      map["resourceSize"] = resourceSize;
+    }
     map["resourceType"] = resourceType;
+    if (webSocketHandshake) {
+      map["webSocketHandshake"] = true;
+      map["webSocketHandshakeState"] = webSocketHandshakeState;
+    }
+    if (errorMessage != null) {
+      map["errorMessage"] = errorMessage;
+    }
+    if (errorStack != null) {
+      map["errorStack"] = errorStack;
+    }
+    if (forceNetworkError) {
+      map["forceNetworkError"] = true;
+    }
     map["metrics"] = metrics?.toMap();
     await channel.invokeMethod(methodRumAddResource, map);
   }

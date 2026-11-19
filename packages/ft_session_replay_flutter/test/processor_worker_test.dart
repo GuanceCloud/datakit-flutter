@@ -1,7 +1,7 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ft_session_replay_flutter/src/capture/capture_node.dart';
 import 'package:ft_session_replay_flutter/src/capture/element_recorders/common_nodes.dart';
@@ -24,6 +24,53 @@ void main() {
 
   tearDown(() {
     FTSessionReplayPlatform.instance = previousPlatform;
+  });
+
+  test(
+      'reset during delayed write preserves counts without restoring the old diff baseline',
+      () async {
+    final worker = ProcessorWorker();
+    final blocked = Completer<void>();
+    fakePlatform.writeBarrier = blocked.future;
+    final first = worker.processSnapshot(_captureAt(DateTime.utc(2026, 1, 1)));
+    await Future<void>.delayed(Duration.zero);
+    worker.reset();
+    blocked.complete();
+    await first;
+    fakePlatform.writeBarrier = null;
+    await worker.processSnapshot(_captureAt(DateTime.utc(2026, 1, 1, 0, 0, 1)));
+    expect(fakePlatform.segments, hasLength(2));
+    expect(_recordTypes(fakePlatform.segments.last), [
+      SRRecord.metaRecordType,
+      SRRecord.focusRecordType,
+      SRRecord.fullSnapshotRecordType
+    ]);
+    expect(fakePlatform.calls.where((c) => c.startsWith('setRecordCount')), [
+      'setRecordCount:view-id:3',
+      'setRecordCount:view-id:6',
+    ]);
+  });
+
+  test('reset keeps cumulative record counts for the same View', () async {
+    final worker = ProcessorWorker();
+    await worker.processSnapshot(_captureAt(DateTime.utc(2026, 1, 1)));
+    worker.reset();
+    await worker.processSnapshot(_captureAt(DateTime.utc(2026, 1, 1, 0, 0, 1)));
+    expect(fakePlatform.calls.where((c) => c.startsWith('setRecordCount')), [
+      'setRecordCount:view-id:3',
+      'setRecordCount:view-id:6',
+    ]);
+  });
+
+  test('a replacement worker starts a fresh record count', () async {
+    await ProcessorWorker()
+        .processSnapshot(_captureAt(DateTime.utc(2026, 1, 1)));
+    await ProcessorWorker()
+        .processSnapshot(_captureAt(DateTime.utc(2026, 1, 1, 0, 0, 1)));
+    expect(fakePlatform.calls.where((c) => c.startsWith('setRecordCount')), [
+      'setRecordCount:view-id:3',
+      'setRecordCount:view-id:3',
+    ]);
   });
 
   test('error sampling emits periodic full snapshots', () async {
@@ -205,6 +252,7 @@ List<int> _recordTypes(String segment) {
 }
 
 class _FakeSessionReplayPlatform extends FTSessionReplayPlatform {
+  Future<void>? writeBarrier;
   final List<String> segments = <String>[];
   final List<String> calls = <String>[];
 
@@ -217,5 +265,6 @@ class _FakeSessionReplayPlatform extends FTSessionReplayPlatform {
   Future<void> writeSegment(String record, String viewId) async {
     calls.add('writeSegment:$viewId');
     segments.add(record);
+    await writeBarrier;
   }
 }

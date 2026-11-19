@@ -1,17 +1,21 @@
 import UIKit
 import Flutter
-//import FTMobileSDK
+import FTTest
+#if canImport(ft_mobile_agent_flutter_impl)
+import ft_mobile_agent_flutter_impl
+#else
+import ft_mobile_agent_flutter
+#endif
+//import GuanceSDK
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-      
       // Native hybrid initialization
-//      var config:FTMobileConfig = FTMobileConfig.init(datakitUrl: "http://datakit.url")
+//      var config:FTSDKConfig = FTSDKConfig.init(datakitUrl: "http://datakit.url")
 //      config.enableSDKDebugLog = true
 //      FTMobileAgent.start(withConfigOptions: config)
 //      let rum = FTRumConfig(appid:"ios_app_id")
@@ -38,4 +42,19 @@ import Flutter
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    SwiftAgentPlugin.setConfigurationObserverForRegistration { event in
+      switch event {
+      case let .base(context, config):
+        _ = FTTypeValidator.validateBase(context, config: config)
+      case let .log(context, config):
+        _ = FTTypeValidator.validateLog(context, config: config)
+      case let .trace(context, config):
+        _ = FTTypeValidator.validateTrace(context, config: config)
+      case let .rum(context, config):
+        _ = FTTypeValidator.validateRUM(context, config: config)
+      }
+    }
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+  }
 }

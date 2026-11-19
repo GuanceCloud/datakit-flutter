@@ -3,6 +3,7 @@ package com.ft.sdk.flutter
 import com.ft.sdk.FTLoggerConfig
 import com.ft.sdk.FTRUMConfig
 import com.ft.sdk.FTSDKConfig
+import com.ft.sdk.FTSdk
 import com.ft.sdk.FTTraceConfig
 import com.ft.sdk.SyncPageSize
 import com.ft.sdk.garble.bean.Status
@@ -103,7 +104,10 @@ class FTConfigCheck {
      * @param sdkConfig RUM configuration object
      */
     fun validateRUMConfig(args: Map<String, Any?>?, sdkConfig: FTRUMConfig): Boolean {
+        val allowWebViewHost = sdkConfig.allowWebViewHost
         val configMap = mapOf(
+            "sessionSamplingRate" to sdkConfig.sessionSamplingRate,
+            "sessionOnErrorSamplingRate" to sdkConfig.sessionOnErrorSamplingRate,
             FTMobileAgentFlutter.KEY_RUM_APP_ID to sdkConfig.rumAppId,
             FTMobileAgentFlutter.KEY_SAMPLE_RATE to sdkConfig.samplingRate,
             FTMobileAgentFlutter.KEY_SESSION_ON_ERROR_SAMPLE_RATE to sdkConfig.sessionErrorSampleRate,
@@ -122,12 +126,14 @@ class FTConfigCheck {
             FTMobileAgentFlutter.KEY_RUM_CACHE_LIMIT_COUNT to sdkConfig.rumCacheLimitCount,
             FTMobileAgentFlutter.KEY_RUM_CACHE_DISCARD to sdkConfig.rumCacheDiscardStrategy.ordinal,
             FTMobileAgentFlutter.KEY_ENABLE_TRACE_WEBVIEW to sdkConfig.isEnableTraceWebView,
-            FTMobileAgentFlutter.KEY_ALLOW_WEBVIEW_HOST to sdkConfig.allowWebViewHost
+            FTMobileAgentFlutter.KEY_ALLOW_WEBVIEW_HOST to allowWebViewHost
         )
 
         if (args != null) {
             for ((key, value) in args) {
                 if (value == null) continue
+                if (key == FTMobileAgentFlutter.KEY_SAMPLE_RATE && args["sessionSamplingRate"] != null) continue
+                if (key == FTMobileAgentFlutter.KEY_SESSION_ON_ERROR_SAMPLE_RATE && args["sessionOnErrorSamplingRate"] != null) continue
 
                 when (key) {
                     FTMobileAgentFlutter.KEY_GLOBAL_CONTEXT -> {
@@ -152,9 +158,9 @@ class FTConfigCheck {
                         if (value is List<*>) {
                             val list = value as List<String>
                             val match =
-                                Arrays.equals(list.toTypedArray(), sdkConfig.allowWebViewHost)
+                                Arrays.equals(list.toTypedArray(), allowWebViewHost)
                             if (!match) {
-                                logNotMatch(key, value, sdkConfig.allowWebViewHost)
+                                logNotMatch(key, value, allowWebViewHost)
                                 return false
                             }
                         }
@@ -176,6 +182,8 @@ class FTConfigCheck {
      */
     fun validateLogConfig(args: Map<String, Any?>?, sdkConfig: FTLoggerConfig): Boolean {
         val configMap = mapOf(
+            "logSamplingRate" to sdkConfig.logSamplingRate,
+            "enableWebViewLog" to sdkConfig.isEnableWebViewLog,
             FTMobileAgentFlutter.KEY_SAMPLE_RATE to sdkConfig.samplingRate,
             FTMobileAgentFlutter.KEY_ENABLE_LINK_RUM_DATA to sdkConfig.isEnableLinkRumData,
             FTMobileAgentFlutter.KEY_ENABLE_CUSTOM_LOG to sdkConfig.isEnableCustomLog,
@@ -188,6 +196,7 @@ class FTConfigCheck {
         if (args != null) {
             for ((key, value) in args) {
                 if (value == null) continue
+                if (key == FTMobileAgentFlutter.KEY_SAMPLE_RATE && args["logSamplingRate"] != null) continue
 
                 when (key) {
                     FTMobileAgentFlutter.KEY_LOG_TYPE -> {
@@ -231,6 +240,7 @@ class FTConfigCheck {
      */
     fun validateTraceConfig(args: Map<String, Any?>?, sdkConfig: FTTraceConfig): Boolean {
         val configMap = mapOf(
+            "traceSamplingRate" to sdkConfig.traceSamplingRate,
             FTMobileAgentFlutter.KEY_SAMPLE_RATE to sdkConfig.samplingRate,
             FTMobileAgentFlutter.KEY_TRACE_TYPE to sdkConfig.traceType.ordinal,
             FTMobileAgentFlutter.KEY_ENABLE_LINK_RUM_DATA to sdkConfig.isEnableLinkRUMData,
@@ -240,6 +250,7 @@ class FTConfigCheck {
         if (args != null) {
             for ((key, value) in args) {
                 if (value == null) continue
+                if (key == FTMobileAgentFlutter.KEY_SAMPLE_RATE && args["traceSamplingRate"] != null) continue
 
                 val match = normalItemCheck(key, value, configMap)
                 if (!match) return false

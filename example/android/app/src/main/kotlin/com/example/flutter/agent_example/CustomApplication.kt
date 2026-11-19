@@ -1,11 +1,11 @@
-package com.ft.sdk.flutter.agent_example
+package com.example.flutter.agent_example
 
-import io.flutter.app.FlutterApplication
+import android.app.Application
 
 /**
- * If you need to count [startup count] and [startup time], you need to add a custom Application here
+ * Custom Application for app startup and foreground/background tracking.
  */
-class CustomApplication : FlutterApplication() {
+class CustomApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()

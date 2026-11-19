@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '12.0'
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -35,7 +35,7 @@ end
 
 target 'TodayDemoExtension' do
   use_modular_headers!
-  pod 'FTMobileSDK/Extension'
+  pod 'GuanceSDK/Extension', '1.6.9'
 end
 
 target 'FTPluginTests' do
@@ -45,6 +45,13 @@ target 'FTPluginTests' do
 end
 
 post_install do |installer|
+  installer.generated_projects.each do |project|
+    project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
@@ -87,15 +94,7 @@ post_install do |installer|
                   'PERMISSION_SENSORS=0',
 
                   ## dart: PermissionGroup.bluetooth
-                  'PERMISSION_BLUETOOTH=0',
-                  
-                  ## ft_mobile_agent_flutter: test
-                  'FT_SDK_TESTING=1'
-              ]
-              ## ft_mobile_agent_flutter: test
-              config.build_settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = [
-                  '$(inherited)',
-                  'FT_SDK_TESTING'
+                  'PERMISSION_BLUETOOTH=0'
               ]
         end
   end
