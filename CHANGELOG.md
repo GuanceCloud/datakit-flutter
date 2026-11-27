@@ -3,10 +3,11 @@
 > * [Android](https://github.com/GuanceCloud/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/GuanceCloud/datakit-ios/blob/develop/CHANGELOG.md)
 
-## Unreleased
+## 0.5.9-dev.1
 
 * Updated the iOS dependency to GuanceSDK 1.6.10-alpha.1, which improves automatic URLSession instrumentation compatibility and fixes a potential SDK shutdown deadlock involving RUM Resource callbacks.
 
+---
 ## 0.5.8
 
 * Compatible with iOS GuanceSDK 1.6.9 and Android ft-sdk 1.7.6, ft-plugin 1.3.8, and ft-native 1.1.4. **The minimum supported iOS version is now 15.0.**
