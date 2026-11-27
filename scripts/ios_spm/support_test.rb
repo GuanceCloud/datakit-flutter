@@ -89,6 +89,7 @@ class IOSSPMTest < Minitest::Test
     manifest = YAML.safe_load(File.read(File.join(@root, 'example/pubspec.yaml')))
     assert_equal true, manifest.fetch('flutter').fetch('config').fetch('enable-swift-package-manager')
     assert_equal %w[flutter ft_mobile_agent_flutter ft_session_replay_flutter], manifest.fetch('dependencies').keys.sort
+    assert_equal({ 'ft_mobile_agent_flutter' => { 'path' => '../' } }, manifest['dependency_overrides'])
     IOSSPM.verify_no_pods(@root)
     refute File.read(File.join(@root, 'example/ios/TodayDemo/TodayDemo.swift')).include?("import GuanceSDK\n")
   end

@@ -200,6 +200,7 @@ module IOSSPM
         'ft_mobile_agent_flutter' => { 'path' => '../' },
         'ft_session_replay_flutter' => { 'path' => '../packages/ft_session_replay_flutter' }
       },
+      'dependency_overrides' => { 'ft_mobile_agent_flutter' => { 'path' => '../' } },
       'dev_dependencies' => { 'flutter_test' => { 'sdk' => 'flutter' } },
       'flutter' => { 'config' => { 'enable-swift-package-manager' => true }, 'uses-material-design' => true }
     }
