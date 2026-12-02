@@ -6,6 +6,7 @@
 ## Unreleased
 
 * Updated Android dependencies to ft-sdk 1.7.7 and ft-native 1.1.5. The native SDK adds warm-start tracking, restores automatic cold-start tracking on Android 5–9, and improves native crash stack unwinding.
+* Updated the iOS SDK to 1.6.10, which improves exception and signal forwarding when multiple crash reporters are installed.
 
 ---
 ## 0.5.9-dev.1

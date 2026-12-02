@@ -18,7 +18,7 @@ let package = Package(
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
         .package(
             url: "https://github.com/GuanceCloud/datakit-ios.git",
-            exact: "1.6.10-alpha.1"
+            exact: "1.6.10"
         )
     ],
     targets: [

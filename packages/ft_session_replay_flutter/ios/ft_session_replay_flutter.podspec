@@ -15,8 +15,8 @@ Flutter Session Replay plugin for Guance mobile SDK.
   s.source_files = 'ft_session_replay_flutter/Sources/**/*.{h,m,swift}'
   s.public_header_files = 'ft_session_replay_flutter/Sources/ft_session_replay_flutter_bridge/include/**/*.h'
   s.dependency 'Flutter'
-  s.dependency 'GuanceSDK', '1.6.10-alpha.1'
-  s.dependency 'GuanceSDK/SessionReplay', '1.6.10-alpha.1'
+  s.dependency 'GuanceSDK', '1.6.10'
+  s.dependency 'GuanceSDK/SessionReplay', '1.6.10'
   s.ios.deployment_target = '15.0'
 
   s.pod_target_xcconfig = {

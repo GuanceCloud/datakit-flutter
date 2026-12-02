@@ -2,6 +2,7 @@
 ## Unreleased
 
 * Updated the Android Core dependencies to ft-sdk 1.7.7 and ft-native 1.1.5.
+* Updated the iOS Session Replay SDK to 1.6.10.
 
 ---
 ## 0.1.2-dev.1
