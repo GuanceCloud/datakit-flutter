@@ -3,6 +3,11 @@
 > * [Android](https://github.com/GuanceCloud/datakit-android/blob/dev/ft-sdk/CHANGELOG.md) 
 > * [iOS ](https://github.com/GuanceCloud/datakit-ios/blob/develop/CHANGELOG.md)
 
+## 0.5.9
+
+* Updated native dependencies to iOS SDK 1.6.10, Android `ft-sdk` 1.7.7, and Android `ft-native` 1.1.5.
+
+---
 ## 0.5.9-pre.1
 
 * Updated Android dependencies to ft-sdk 1.7.7 and ft-native 1.1.5. The native SDK adds warm-start tracking, restores automatic cold-start tracking on Android 5–9, and improves native crash stack unwinding.
