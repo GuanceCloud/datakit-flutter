@@ -1,8 +1,8 @@
 # ft_session_replay_flutter
-## Unreleased
+## 0.1.2-pre.1
 
 * Updated the Android Core dependencies to ft-sdk 1.7.7 and ft-native 1.1.5.
-* Updated the iOS Session Replay SDK to 1.6.10.
+* Updated the iOS Session Replay SDK to 1.6.10. Requires `ft_mobile_agent_flutter ^0.5.9-pre.1`.
 
 ---
 ## 0.1.2-dev.1
