@@ -1,5 +1,6 @@
 package com.ft.sdk.flutter.tests
 
+import com.ft.sdk.DeviceMetricsMonitorType
 import com.ft.sdk.flutter.FTMobileAgentFlutter
 import com.ft.sdk.flutter.FTMobileAgentFlutter.Companion.KEY_ALLOW_WEBVIEW_HOST
 import com.ft.sdk.flutter.FTMobileAgentFlutter.Companion.KEY_AUTO_SYNC
@@ -117,7 +118,7 @@ open class ConfigTest {
             KEY_ENABLE_APP_UI_BLOCK to true,
             KEY_ERROR_MONITOR_TYPE to 2,
             KEY_GLOBAL_CONTEXT to mapOf("rum_key" to "rum_value"),
-            KEY_DEVICE_METRICS_MONITOR_TYPE to 1,
+            KEY_DEVICE_METRICS_MONITOR_TYPE to DeviceMetricsMonitorType.MEMORY.value,
             KEY_DETECT_FREQUENCY to 1,
             KEY_RUM_CACHE_LIMIT_COUNT to 10000,
             KEY_RUM_CACHE_DISCARD to 0,
@@ -164,8 +165,9 @@ open class ConfigTest {
             it.key == KEY_DATAWAY_URL || it.key == KEY_CLI_TOKEN || it.key == KEY_SYNC_PAGE_SIZE  }
         checkMap(FTMobileAgentFlutter.METHOD_CONFIG, datakitMap)
 
-        val datawayMap =
-            SDK_FAKE_MAP.filterNot { it.key == KEY_DATAKIT_URL || it.key == KEY_CLI_TOKEN || it.key == KEY_CUSTOM_SYNC_PAGE_SIZE  }
+        val datawayMap = SDK_FAKE_MAP.filterNot {
+            it.key == KEY_DATAKIT_URL || it.key == KEY_CUSTOM_SYNC_PAGE_SIZE
+        }
         checkMap(FTMobileAgentFlutter.METHOD_CONFIG, datawayMap)
     }
 
